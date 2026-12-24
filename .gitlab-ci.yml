@@ -1,0 +1,44 @@
+stages:
+  - build
+  - test
+
+variables:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+
+build:
+  stage: build
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  script:
+    - dotnet restore MiniHelpdesk.sln
+    - dotnet build MiniHelpdesk.sln -c Release --no-restore
+
+unit-tests:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  script:
+    - dotnet test tests/MiniHelpdesk.UnitTests/MiniHelpdesk.UnitTests.csproj -c Release --logger "trx;LogFileName=unit-tests.trx"
+  artifacts:
+    when: always
+    paths:
+      - tests/MiniHelpdesk.UnitTests/TestResults/
+
+integration-tests:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  services:
+    - name: mcr.microsoft.com/mssql/server:2022-latest
+      alias: sqlserver
+  variables:
+    ACCEPT_EULA: "Y"
+    MSSQL_SA_PASSWORD: "CiOnly_TempPassword_2026!"
+    MINIHELPDESK_TEST_CONNECTION: "Server=sqlserver,1433;Database=MiniHelpdeskDB_Test;User Id=sa;Password=CiOnly_TempPassword_2026!;TrustServerCertificate=True;"
+  script:
+    - sleep 20
+    - dotnet test tests/MiniHelpdesk.IntegrationTests/MiniHelpdesk.IntegrationTests.csproj -c Release --logger "trx;LogFileName=integration-tests.trx"
+  when: manual
+  allow_failure: true
+  artifacts:
+    when: always
+    paths:
+      - tests/MiniHelpdesk.IntegrationTests/TestResults/

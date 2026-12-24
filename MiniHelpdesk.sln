@@ -1,0 +1,60 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.12.35527.113
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{A1B2C3D4-0001-4000-8000-000000000001}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{A1B2C3D4-0002-4000-8000-000000000002}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MiniHelpdesk.Domain", "src\MiniHelpdesk.Domain\MiniHelpdesk.Domain.csproj", "{B1000001-1111-4000-8000-000000000001}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MiniHelpdesk.Application", "src\MiniHelpdesk.Application\MiniHelpdesk.Application.csproj", "{B1000002-1111-4000-8000-000000000002}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MiniHelpdesk.Infrastructure", "src\MiniHelpdesk.Infrastructure\MiniHelpdesk.Infrastructure.csproj", "{B1000003-1111-4000-8000-000000000003}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MiniHelpdesk.API", "src\MiniHelpdesk.API\MiniHelpdesk.API.csproj", "{B1000004-1111-4000-8000-000000000004}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MiniHelpdesk.UnitTests", "tests\MiniHelpdesk.UnitTests\MiniHelpdesk.UnitTests.csproj", "{B1000005-1111-4000-8000-000000000005}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MiniHelpdesk.IntegrationTests", "tests\MiniHelpdesk.IntegrationTests\MiniHelpdesk.IntegrationTests.csproj", "{B1000006-1111-4000-8000-000000000006}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B1000001-1111-4000-8000-000000000001}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B1000001-1111-4000-8000-000000000001}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B1000001-1111-4000-8000-000000000001}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B1000001-1111-4000-8000-000000000001}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B1000002-1111-4000-8000-000000000002}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B1000002-1111-4000-8000-000000000002}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B1000002-1111-4000-8000-000000000002}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B1000002-1111-4000-8000-000000000002}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B1000003-1111-4000-8000-000000000003}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B1000003-1111-4000-8000-000000000003}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B1000003-1111-4000-8000-000000000003}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B1000003-1111-4000-8000-000000000003}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B1000004-1111-4000-8000-000000000004}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B1000004-1111-4000-8000-000000000004}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B1000004-1111-4000-8000-000000000004}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B1000004-1111-4000-8000-000000000004}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B1000005-1111-4000-8000-000000000005}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B1000005-1111-4000-8000-000000000005}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B1000005-1111-4000-8000-000000000005}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B1000005-1111-4000-8000-000000000005}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B1000006-1111-4000-8000-000000000006}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B1000006-1111-4000-8000-000000000006}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B1000006-1111-4000-8000-000000000006}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B1000006-1111-4000-8000-000000000006}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{B1000001-1111-4000-8000-000000000001} = {A1B2C3D4-0001-4000-8000-000000000001}
+		{B1000002-1111-4000-8000-000000000002} = {A1B2C3D4-0001-4000-8000-000000000001}
+		{B1000003-1111-4000-8000-000000000003} = {A1B2C3D4-0001-4000-8000-000000000001}
+		{B1000004-1111-4000-8000-000000000004} = {A1B2C3D4-0001-4000-8000-000000000001}
+		{B1000005-1111-4000-8000-000000000005} = {A1B2C3D4-0002-4000-8000-000000000002}
+		{B1000006-1111-4000-8000-000000000006} = {A1B2C3D4-0002-4000-8000-000000000002}
+	EndGlobalSection
+EndGlobal

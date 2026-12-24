@@ -1,0 +1,270 @@
+:root {
+    --mh-navy: #0f172a;
+    --mh-navy-hover: #1e293b;
+    --mh-primary: #2563eb;
+    --mh-primary-dark: #1d4ed8;
+    --mh-bg: #f1f5f9;
+    --mh-card-radius: 0.75rem;
+    --mh-sidebar-width: 256px;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--mh-bg);
+    color: #0f172a;
+    min-height: 100vh;
+}
+
+/* Login */
+.login-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+}
+
+.login-card {
+    width: 100%;
+    max-width: 440px;
+    border-radius: 1rem;
+}
+
+.brand-icon-lg {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.75rem;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+}
+
+.brand-icon-sm {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #2563eb;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+}
+
+/* App Shell */
+.app-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.app-sidebar {
+    width: var(--mh-sidebar-width);
+    background-color: var(--mh-navy);
+    color: #cbd5e1;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1040;
+    transition: transform 0.25s ease;
+}
+
+.app-sidebar .nav-link {
+    color: #cbd5e1;
+    border-radius: 0.5rem;
+    padding: 0.65rem 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 500;
+    font-size: 0.92rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.app-sidebar .nav-link:hover {
+    background-color: var(--mh-navy-hover);
+    color: #ffffff;
+}
+
+.app-sidebar .nav-link.active {
+    background-color: var(--mh-primary);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+.text-slate-400 {
+    color: #94a3b8;
+}
+
+.text-danger-soft {
+    color: #fca5a5 !important;
+}
+
+.text-danger-soft:hover {
+    background-color: rgba(239, 68, 68, 0.15) !important;
+    color: #fecaca !important;
+}
+
+.app-main {
+    margin-left: var(--mh-sidebar-width);
+    width: calc(100% - var(--mh-sidebar-width));
+    min-width: 0;
+}
+
+.app-topbar {
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+.user-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background-color: #dbeafe;
+    color: #1d4ed8;
+    font-weight: 700;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Cards & KPI */
+.mh-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: var(--mh-card-radius);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.kpi-card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+}
+
+.kpi-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+
+/* Badges */
+.badge-status-Open { background-color: #dbeafe; color: #1e40af; }
+.badge-status-InProgress { background-color: #fef3c7; color: #92400e; }
+.badge-status-Resolved { background-color: #d1fae5; color: #065f46; }
+.badge-status-Closed { background-color: #e2e8f0; color: #334155; }
+
+.badge-priority-Low { background-color: #f1f5f9; color: #475569; }
+.badge-priority-Normal { background-color: #e0f2fe; color: #0369a1; }
+.badge-priority-High { background-color: #ffedd5; color: #c2410c; }
+.badge-priority-Urgent { background-color: #fee2e2; color: #b91c1c; }
+
+/* Tables */
+.table > :not(caption) > * > * {
+    padding: 0.8rem 0.9rem;
+    vertical-align: middle;
+}
+
+.table thead th {
+    background-color: #f8fafc;
+    color: #475569;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 600;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.ticket-code-link {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 600;
+    color: var(--mh-primary);
+    text-decoration: none;
+}
+
+.ticket-code-link:hover {
+    text-decoration: underline;
+}
+
+.description-box {
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.65;
+}
+
+/* Timeline */
+.history-timeline {
+    position: relative;
+    padding-left: 1.5rem;
+}
+
+.history-timeline::before {
+    content: "";
+    position: absolute;
+    left: 0.45rem;
+    top: 0.35rem;
+    bottom: 0.35rem;
+    width: 2px;
+    background-color: #e2e8f0;
+}
+
+.history-item {
+    position: relative;
+    padding-bottom: 1rem;
+}
+
+.history-item::before {
+    content: "";
+    position: absolute;
+    left: -1.32rem;
+    top: 0.35rem;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: var(--mh-primary);
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 2px #bfdbfe;
+}
+
+.chart-container {
+    position: relative;
+    height: 270px;
+}
+
+/* Responsive */
+.sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.5);
+    z-index: 1035;
+}
+
+@media (max-width: 991.98px) {
+    .app-sidebar {
+        transform: translateX(-100%);
+    }
+
+    .app-sidebar.open {
+        transform: translateX(0);
+    }
+
+    .app-main {
+        margin-left: 0;
+        width: 100%;
+    }
+}

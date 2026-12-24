@@ -1,0 +1,41 @@
+## .NET / Visual Studio / Rider
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+TestResults/
+coverage/
+*.trx
+*.coverage
+*.coveragexml
+publish/
+out/
+
+## Local secrets & environment configuration
+appsettings.Development.json
+appsettings.Local.json
+appsettings.Production.json
+secrets.json
+.env
+.env.*
+!.env.example
+
+## Local SQL Server database files
+*.mdf
+*.ldf
+*.ndf
+*.bak
+
+## Logs & OS files
+*.log
+logs/
+Thumbs.db
+Desktop.ini
+.DS_Store

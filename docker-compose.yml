@@ -1,0 +1,46 @@
+# Optional Docker Compose deployment for MiniHelpdesk
+# Copy .env.example to .env and fill in strong local values before running:
+#   docker compose up -d --build
+# Then initialize the database using database/001..005 scripts (see README.md).
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: minihelpdesk-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD in .env}"
+      MSSQL_PID: "Express"
+    ports:
+      - "14333:1433"
+    volumes:
+      - minihelpdesk_sqldata:/var/opt/mssql
+      - ./database:/scripts:ro
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: minihelpdesk-api
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: "${ASPNETCORE_ENVIRONMENT:-Development}"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=MiniHelpdeskDB;User Id=sa;Password=${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD in .env};TrustServerCertificate=True;"
+      Jwt__Key: "${JWT_KEY:?Set JWT_KEY (32+ chars) in .env}"
+      Jwt__Issuer: "MiniHelpdesk.API"
+      Jwt__Audience: "MiniHelpdesk.Client"
+      Jwt__ExpirationMinutes: "120"
+      Swagger__Enabled: "true"
+      Cors__AllowedOrigins__0: "http://localhost:5080"
+    ports:
+      - "5080:8080"
+
+volumes:
+  minihelpdesk_sqldata:

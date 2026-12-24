@@ -1,0 +1,27 @@
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=localhost;Database=MiniHelpdeskDB;Trusted_Connection=True;TrustServerCertificate=True;"
+  },
+  "Jwt": {
+    "Key": "REPLACE_WITH_AT_LEAST_32_CHARACTER_RANDOM_SECRET_KEY_FOR_DEV",
+    "Issuer": "MiniHelpdesk.API",
+    "Audience": "MiniHelpdesk.Client",
+    "ExpirationMinutes": 120,
+    "CookieName": "mh_access_token"
+  },
+  "Cors": {
+    "AllowedOrigins": [
+      "http://localhost:5080",
+      "https://localhost:7080"
+    ]
+  },
+  "Swagger": {
+    "Enabled": true
+  },
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  }
+}
