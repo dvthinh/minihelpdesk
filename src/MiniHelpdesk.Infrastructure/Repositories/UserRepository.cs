@@ -121,6 +121,20 @@ public class UserRepository(ISqlConnectionFactory connectionFactory) : IUserRepo
             }, cancellationToken: cancellationToken));
     }
 
+    public async Task<bool> UpdatePasswordHashAsync(int id, string passwordHash, CancellationToken cancellationToken = default)
+    {
+        const string sql = """
+            UPDATE dbo.Users
+            SET PasswordHash = @PasswordHash
+            WHERE Id = @Id;
+            """;
+
+        using var conn = connectionFactory.CreateConnection();
+        var affected = await conn.ExecuteAsync(
+            new CommandDefinition(sql, new { Id = id, PasswordHash = passwordHash }, cancellationToken: cancellationToken));
+        return affected > 0;
+    }
+
     public async Task<bool> SetActiveAsync(int id, bool isActive, CancellationToken cancellationToken = default)
     {
         const string sql = """

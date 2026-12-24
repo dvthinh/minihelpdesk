@@ -162,6 +162,49 @@ public class AuthService(
         logger.LogInformation("All sessions revoked for User ID {UserId}: {Reason}", userId, reason);
     }
 
+    public async Task<LoginResponse> ChangePasswordAsync(
+        int userId,
+        ChangePasswordRequest request,
+        string? currentAccessTokenJti,
+        DateTime? currentAccessTokenExpiresAtUtc,
+        CancellationToken cancellationToken = default)
+    {
+        RequestValidator.ValidateChangePassword(request);
+
+        var user = await userRepository.GetByIdAsync(userId, cancellationToken)
+            ?? throw new NotFoundException("User account was not found.");
+
+        if (!user.IsActive)
+        {
+            throw new ForbiddenException("Your account has been deactivated.");
+        }
+
+        if (!passwordHasher.Verify(request.CurrentPassword, user.PasswordHash))
+        {
+            throw new ValidationException("currentPassword", "Current password is incorrect.");
+        }
+
+        var newHash = passwordHasher.Hash(request.NewPassword);
+        await userRepository.UpdatePasswordHashAsync(user.Id, newHash, cancellationToken);
+
+        // Enterprise session hygiene: invalidate all previous refresh sessions & prior JWT, then issue fresh session tokens
+        var now = DateTime.UtcNow;
+        await tokenSessionRepository.RevokeAllUserRefreshTokensAsync(user.Id, now, "Password changed", cancellationToken);
+        if (!string.IsNullOrWhiteSpace(currentAccessTokenJti))
+        {
+            await tokenRevocationService.RevokeAccessTokenAsync(
+                currentAccessTokenJti,
+                user.Id,
+                currentAccessTokenExpiresAtUtc ?? now.AddHours(2),
+                "Password changed",
+                cancellationToken);
+        }
+
+        var freshSession = await IssueSessionTokensAsync(user, Guid.NewGuid(), cancellationToken);
+        logger.LogInformation("User ID {UserId} changed password and rotated active session.", user.Id);
+        return freshSession;
+    }
+
     public async Task<UserProfileDto> GetCurrentUserAsync(int userId, CancellationToken cancellationToken = default)
     {
         var user = await userRepository.GetByIdAsync(userId, cancellationToken)

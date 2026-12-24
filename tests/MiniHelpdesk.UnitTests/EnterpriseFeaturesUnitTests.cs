@@ -3,6 +3,7 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using MiniHelpdesk.Application.Common;
 using MiniHelpdesk.Application.DTOs.Attachments;
+using MiniHelpdesk.Application.DTOs.Auth;
 using MiniHelpdesk.Application.DTOs.Notifications;
 using MiniHelpdesk.Application.DTOs.Tickets;
 using MiniHelpdesk.Application.Interfaces;
@@ -192,5 +193,27 @@ public class EnterpriseFeaturesUnitTests
 
         act.Should().Throw<ValidationException>()
             .Which.Errors.Should().ContainKey("parentCommentId");
+    }
+
+    [Theory]
+    [InlineData("OldPass123!", "short1", "short1", "newPassword")]
+    [InlineData("OldPass123!", "OnlyLettersHere", "OnlyLettersHere", "newPassword")]
+    [InlineData("OldPass123!", "OldPass123!", "OldPass123!", "newPassword")]
+    [InlineData("OldPass123!", "NewPass2026!", "Mismatch2026!", "confirmPassword")]
+    public void ValidateChangePassword_WithInvalidInputs_ThrowsValidationException(
+        string current,
+        string next,
+        string confirm,
+        string expectedField)
+    {
+        var act = () => RequestValidator.ValidateChangePassword(new ChangePasswordRequest
+        {
+            CurrentPassword = current,
+            NewPassword = next,
+            ConfirmPassword = confirm
+        });
+
+        act.Should().Throw<ValidationException>()
+            .Which.Errors.Should().ContainKey(expectedField);
     }
 }

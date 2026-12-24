@@ -30,6 +30,39 @@ public static partial class RequestValidator
         ThrowIfAny(errors);
     }
 
+    public static void ValidateChangePassword(ChangePasswordRequest request)
+    {
+        var errors = new Dictionary<string, string[]>();
+
+        if (string.IsNullOrWhiteSpace(request.CurrentPassword))
+            errors["currentPassword"] = ["Current password is required."];
+
+        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8 || request.NewPassword.Length > 128)
+        {
+            errors["newPassword"] = ["New password must be between 8 and 128 characters."];
+        }
+        else
+        {
+            var hasLetter = request.NewPassword.Any(char.IsLetter);
+            var hasDigit = request.NewPassword.Any(char.IsDigit);
+            if (!hasLetter || !hasDigit)
+            {
+                errors["newPassword"] = ["New password must contain at least one letter and one number."];
+            }
+            else if (string.Equals(request.CurrentPassword, request.NewPassword, StringComparison.Ordinal))
+            {
+                errors["newPassword"] = ["New password must be different from your current password."];
+            }
+        }
+
+        if (request.ConfirmPassword is not null && !string.Equals(request.NewPassword, request.ConfirmPassword, StringComparison.Ordinal))
+        {
+            errors["confirmPassword"] = ["Password confirmation does not match the new password."];
+        }
+
+        ThrowIfAny(errors);
+    }
+
     public static void ValidatePagination(int pageNumber, int pageSize)
     {
         var errors = new Dictionary<string, string[]>();

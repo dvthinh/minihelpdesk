@@ -14,6 +14,7 @@ public interface IAuthService
     Task<LoginResponse> RefreshAsync(string? refreshToken, CancellationToken cancellationToken = default);
     Task LogoutAsync(int? userId, string? accessTokenJti, DateTime? accessTokenExpiresAtUtc, string? refreshToken, CancellationToken cancellationToken = default);
     Task RevokeAllSessionsAsync(int userId, string? currentAccessTokenJti, DateTime? currentAccessTokenExpiresAtUtc, string reason, CancellationToken cancellationToken = default);
+    Task<LoginResponse> ChangePasswordAsync(int userId, ChangePasswordRequest request, string? currentAccessTokenJti, DateTime? currentAccessTokenExpiresAtUtc, CancellationToken cancellationToken = default);
     Task<UserProfileDto> GetCurrentUserAsync(int userId, CancellationToken cancellationToken = default);
 }
 

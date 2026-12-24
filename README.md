@@ -88,7 +88,7 @@ Base route: `/api/v1` (Full request/response docs in [docs/api-documentation.md]
 
 | Area | Endpoints |
 | --- | --- |
-| **Auth** | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/revoke-all`, `GET /auth/me` |
+| **Auth** | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/revoke-all`, `POST /auth/change-password`, `GET /auth/me` |
 | **Dashboard** | `GET /dashboard/summary`, `GET /dashboard/charts` |
 | **Tickets** | `GET /tickets`, `GET /tickets/{id}`, `POST /tickets`, `PUT /tickets/{id}`, `PATCH /tickets/{id}/status`, `PATCH /tickets/{id}/priority`, `PATCH /tickets/{id}/assign`, `GET /tickets/{id}/history`, `GET /tickets/{id}/comments`, `POST /tickets/{id}/comments` |
 | **Attachments** | `GET /tickets/{id}/attachments`, `POST /tickets/{id}/attachments`, `POST /tickets/{id}/attachments/batch`, `GET /tickets/{id}/attachments/{attId}/preview`, `GET /tickets/{id}/attachments/{attId}/download`, `DELETE /tickets/{id}/attachments/{attId}` |

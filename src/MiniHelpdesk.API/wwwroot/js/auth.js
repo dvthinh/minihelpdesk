@@ -45,3 +45,14 @@ export async function revokeAllSessions() {
         currentUser = null;
     }
 }
+
+export async function changePassword(currentPassword, newPassword, confirmPassword) {
+    const response = await apiRequest('/auth/change-password', {
+        method: 'POST',
+        body: { currentPassword, newPassword, confirmPassword }
+    });
+    if (response?.user) {
+        currentUser = response.user;
+    }
+    return response;
+}

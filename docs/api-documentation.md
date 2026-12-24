@@ -50,6 +50,16 @@ Revokes the current JWT access token `jti` in `RevokedAccessTokens`, revokes the
 ### `POST /api/v1/auth/revoke-all` *(Authenticated)*
 Revokes all active refresh sessions for the signed-in user plus the current JWT `jti` (`204 No Content`).
 
+### `POST /api/v1/auth/change-password` *(Authenticated)*
+Allows any signed-in user (Admin, Agent, or Requester) to change their own password (`200 OK`). Verifies `currentPassword`, hashes `newPassword` with BCrypt, revokes all prior refresh sessions and the previous JWT `jti`, and returns a rotated Access + Refresh token pair (`HttpOnly` cookies updated automatically).
+```json
+{
+  "currentPassword": "Requester@123!",
+  "newPassword": "NewSecurePass2026!",
+  "confirmPassword": "NewSecurePass2026!"
+}
+```
+
 ### `GET /api/v1/auth/me`
 Returns the authenticated user's profile (`200 OK`). Never includes `passwordHash`.
 

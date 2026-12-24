@@ -82,6 +82,26 @@ public class AuthController(
         return NoContent();
     }
 
+    [HttpPost("change-password")]
+    [Authorize]
+    [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<LoginResponse>> ChangePassword(
+        [FromBody] ChangePasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        var currentUser = User.GetCurrentUser();
+        var response = await authService.ChangePasswordAsync(
+            currentUser.UserId,
+            request,
+            User.GetTokenJti(),
+            User.GetTokenExpiryUtc(),
+            cancellationToken);
+
+        SetAuthCookies(response);
+        return Ok(response);
+    }
+
     [HttpGet("me")]
     [Authorize]
     [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]

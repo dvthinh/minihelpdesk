@@ -28,6 +28,7 @@ public interface IUserRepository
     Task<bool> EmailExistsAsync(string email, int? excludeUserId = null, CancellationToken cancellationToken = default);
     Task<User> CreateAsync(User user, CancellationToken cancellationToken = default);
     Task<User?> UpdateAsync(User user, CancellationToken cancellationToken = default);
+    Task<bool> UpdatePasswordHashAsync(int id, string passwordHash, CancellationToken cancellationToken = default);
     Task<bool> SetActiveAsync(int id, bool isActive, CancellationToken cancellationToken = default);
 }
 

@@ -180,6 +180,66 @@ public class EnterpriseFeaturesIntegrationTests(HelpdeskWebAppFactory factory)
     }
 
     [Fact]
+    public async Task ChangePassword_VerifiesCurrentPasswordRotatesSessionsAndUpdatesCredentials()
+    {
+        var (client, initialAuth) = await LoginAsync("requester2@minihelpdesk.local", "Requester@123!");
+
+        // 1. Wrong current password returns 400 Bad Request
+        var badCurrentResp = await client.PostAsJsonAsync("/api/v1/auth/change-password", new ChangePasswordRequest
+        {
+            CurrentPassword = "WrongCurrentPassword1!",
+            NewPassword = "BrandNewPass2026!",
+            ConfirmPassword = "BrandNewPass2026!"
+        });
+        badCurrentResp.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        // 2. Valid change password returns 200 OK with fresh rotated tokens
+        var changeResp = await client.PostAsJsonAsync("/api/v1/auth/change-password", new ChangePasswordRequest
+        {
+            CurrentPassword = "Requester@123!",
+            NewPassword = "BrandNewPass2026!",
+            ConfirmPassword = "BrandNewPass2026!"
+        });
+        changeResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        var rotated = (await changeResp.Content.ReadFromJsonAsync<LoginResponse>(JsonOptions))!;
+        rotated.AccessToken.Should().NotBe(initialAuth.AccessToken);
+        rotated.RefreshToken.Should().NotBe(initialAuth.RefreshToken);
+
+        // 3. Prior JWT access token is immediately revoked server-side (401)
+        var oldTokenClient = factory.CreateClient();
+        oldTokenClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", initialAuth.AccessToken);
+        (await oldTokenClient.GetAsync("/api/v1/auth/me")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        // 4. Old password can no longer log in (401), new password logs in cleanly (200)
+        var anon = factory.CreateClient();
+        var oldLogin = await anon.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest
+        {
+            Email = "requester2@minihelpdesk.local",
+            Password = "Requester@123!"
+        });
+        oldLogin.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var newLogin = await anon.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest
+        {
+            Email = "requester2@minihelpdesk.local",
+            Password = "BrandNewPass2026!"
+        });
+        newLogin.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Restore original demo password so test order never affects other tests
+        var newAuth = (await newLogin.Content.ReadFromJsonAsync<LoginResponse>(JsonOptions))!;
+        var restoreClient = factory.CreateClient();
+        restoreClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", newAuth.AccessToken);
+        var restoreResp = await restoreClient.PostAsJsonAsync("/api/v1/auth/change-password", new ChangePasswordRequest
+        {
+            CurrentPassword = "BrandNewPass2026!",
+            NewPassword = "Requester@123!",
+            ConfirmPassword = "Requester@123!"
+        });
+        restoreResp.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task SlaDueDatesEscalationAndEmailNotifications_PersistToSqlServer()
     {
         var (adminClient, _) = await LoginAsync("admin@minihelpdesk.local", "Admin@123!");
