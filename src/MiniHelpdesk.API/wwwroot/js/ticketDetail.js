@@ -96,9 +96,21 @@ export async function renderTicketDetail(container, ticketId) {
                             <h4 class="h6 fw-bold mb-0">
                                 <i class="bi bi-images me-2 text-primary"></i>Screenshots &amp; Images (${imageAttachments.length})
                             </h4>
-                            <button type="button" id="btnAddImagesTrigger" class="btn btn-primary btn-sm">
-                                <i class="bi bi-plus-lg me-1"></i>Add Images
-                            </button>
+                            <div class="d-flex align-items-center gap-2">
+                                ${imageAttachments.length > 2 ? `
+                                    <div class="btn-group btn-group-sm" role="group" aria-label="Scroll gallery">
+                                        <button type="button" id="btnGalleryScrollLeft" class="btn btn-outline-secondary" title="Scroll left">
+                                            <i class="bi bi-chevron-left"></i>
+                                        </button>
+                                        <button type="button" id="btnGalleryScrollRight" class="btn btn-outline-secondary" title="Scroll right">
+                                            <i class="bi bi-chevron-right"></i>
+                                        </button>
+                                    </div>
+                                ` : ''}
+                                <button type="button" id="btnAddImagesTrigger" class="btn btn-primary btn-sm">
+                                    <i class="bi bi-plus-lg me-1"></i>Add Images
+                                </button>
+                            </div>
                         </div>
 
                         <div id="detailImageDropzone" class="image-dropzone p-3 text-center mb-3">
@@ -112,12 +124,12 @@ export async function renderTicketDetail(container, ticketId) {
                         ${imageAttachments.length === 0
                             ? '<div class="small text-muted text-center py-2">No screenshots attached yet. Add one or more images to illustrate the issue visually.</div>'
                             : `
-                                <div id="imageGalleryGrid" class="row row-cols-2 row-cols-md-3 g-3">
+                                <div id="imageGalleryGrid" class="gallery-scroll-strip">
                                     ${imageAttachments.map((img, idx) => {
                                         const canDelete = user.role === 'Admin' || img.uploadedByUserId === user.id;
                                         const previewUrl = `/api/v1/tickets/${ticket.id}/attachments/${img.id}/preview`;
                                         return `
-                                            <div class="col">
+                                            <div class="gallery-scroll-item">
                                                 <div class="gallery-thumb-card h-100">
                                                     <div class="gallery-thumb-img-wrap btn-open-lightbox" data-index="${idx}" title="Click to view full size">
                                                         <img src="${previewUrl}" alt="${escapeHtml(img.originalFileName)}" class="gallery-thumb-img" loading="lazy">
@@ -407,7 +419,19 @@ export async function renderTicketDetail(container, ticketId) {
         };
         window.addEventListener('paste', activePasteHandler);
 
-        // Lightbox trigger on gallery thumbnails
+        // Lightbox trigger on gallery thumbnails + horizontal scroll arrows
+        const galleryStrip = document.getElementById('imageGalleryGrid');
+        const scrollLeftBtn = document.getElementById('btnGalleryScrollLeft');
+        const scrollRightBtn = document.getElementById('btnGalleryScrollRight');
+        if (galleryStrip && scrollLeftBtn && scrollRightBtn) {
+            scrollLeftBtn.addEventListener('click', () => {
+                galleryStrip.scrollBy({ left: -260, behavior: 'smooth' });
+            });
+            scrollRightBtn.addEventListener('click', () => {
+                galleryStrip.scrollBy({ left: 260, behavior: 'smooth' });
+            });
+        }
+
         container.querySelectorAll('.btn-open-lightbox').forEach((el) => {
             el.addEventListener('click', () => {
                 openImageLightbox(ticket.id, imageAttachments, Number(el.dataset.index), user, () => {

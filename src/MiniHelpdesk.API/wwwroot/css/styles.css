@@ -270,6 +270,43 @@ body {
     transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
+.gallery-scroll-strip {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.85rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.25rem 0.1rem 0.65rem;
+    scroll-behavior: smooth;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: #94a3b8 #f1f5f9;
+}
+
+.gallery-scroll-strip::-webkit-scrollbar {
+    height: 8px;
+}
+
+.gallery-scroll-strip::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 999px;
+}
+
+.gallery-scroll-strip::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 999px;
+}
+
+.gallery-scroll-strip::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+.gallery-scroll-item {
+    flex: 0 0 220px;
+    width: 220px;
+    scroll-snap-align: start;
+}
+
 .gallery-thumb-card:hover {
     transform: translateY(-2px);
     box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
