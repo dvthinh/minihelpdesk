@@ -11,6 +11,7 @@ public class TicketAttachmentDto
     public long FileSizeBytes { get; set; }
     public string Sha256Hash { get; set; } = string.Empty;
     public string VirusScanStatus { get; set; } = "Clean";
+    public bool IsImage => ContentType is "image/png" or "image/jpeg" or "image/gif" or "image/webp";
     public DateTime CreatedAt { get; set; }
 }
 

@@ -94,6 +94,49 @@ public class EnterpriseFeaturesIntegrationTests(HelpdeskWebAppFactory factory)
     }
 
     [Fact]
+    public async Task MultiImageBatchUploadAndInlinePreview_WorksForValidPngImagesAndBlocksNonImagePreview()
+    {
+        var (adminClient, _) = await LoginAsync("admin@minihelpdesk.local", "Admin@123!");
+
+        // Valid minimal 1x1 PNG bytes
+        byte[] validPng = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+
+        using var batchForm = new MultipartFormDataContent();
+        var img1 = new ByteArrayContent(validPng);
+        img1.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        batchForm.Add(img1, "files", "error-screen-1.png");
+
+        var img2 = new ByteArrayContent(validPng);
+        img2.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        batchForm.Add(img2, "files", "error-screen-2.png");
+
+        var batchResp = await adminClient.PostAsync("/api/v1/tickets/2/attachments/batch", batchForm);
+        batchResp.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var uploadedImages = (await batchResp.Content.ReadFromJsonAsync<List<TicketAttachmentDto>>(JsonOptions))!;
+        uploadedImages.Should().HaveCount(2);
+        uploadedImages.Should().OnlyContain(a => a.IsImage && a.ContentType == "image/png");
+
+        // Inline preview returns 200 image/png without forced attachment download
+        var previewResp = await adminClient.GetAsync($"/api/v1/tickets/2/attachments/{uploadedImages[0].Id}/preview");
+        previewResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        previewResp.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
+        (await previewResp.Content.ReadAsByteArrayAsync()).Should().Equal(validPng);
+
+        // Non-image attachment cannot be inline-previewed (returns 400)
+        using var txtForm = new MultipartFormDataContent();
+        var txtContent = new ByteArrayContent(Encoding.UTF8.GetBytes("plain log file"));
+        txtContent.Headers.ContentType = new MediaTypeHeaderValue("text/plain");
+        txtForm.Add(txtContent, "file", "log.txt");
+        var txtUpload = await adminClient.PostAsync("/api/v1/tickets/2/attachments", txtForm);
+        var txtAtt = (await txtUpload.Content.ReadFromJsonAsync<TicketAttachmentDto>(JsonOptions))!;
+
+        var txtPreview = await adminClient.GetAsync($"/api/v1/tickets/2/attachments/{txtAtt.Id}/preview");
+        txtPreview.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task SlaDueDatesEscalationAndEmailNotifications_PersistToSqlServer()
     {
         var (adminClient, _) = await LoginAsync("admin@minihelpdesk.local", "Admin@123!");

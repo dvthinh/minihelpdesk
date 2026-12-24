@@ -1,4 +1,4 @@
-import { apiRequest, buildQueryString } from './api.js';
+import { apiRequest, apiUploadFile, buildQueryString } from './api.js';
 import { getCurrentUser } from './auth.js';
 import {
     escapeHtml,
@@ -367,10 +367,25 @@ export async function openTicketFormModal(existingTicket, onSaved) {
                                     </select>
                                 </div>
                             ` : ''}
-                            <div class="mb-1">
+                            <div class="mb-3">
                                 <label class="form-label fw-medium small">Description <span class="text-danger">*</span></label>
-                                <textarea id="tmDescription" class="form-control" rows="5" required placeholder="Describe the issue, steps to reproduce, or requested assistance...">${escapeHtml(existingTicket?.description || '')}</textarea>
+                                <textarea id="tmDescription" class="form-control" rows="4" required placeholder="Describe the issue, steps to reproduce, or requested assistance...">${escapeHtml(existingTicket?.description || '')}</textarea>
                             </div>
+                            ${!isEdit ? `
+                                <div class="mb-1">
+                                    <label class="form-label fw-medium small">
+                                        <i class="bi bi-images me-1 text-primary"></i>Screenshots / Images (Optional, multiple)
+                                    </label>
+                                    <div id="tmImageDropzone" class="image-dropzone p-3 text-center">
+                                        <input type="file" id="tmImageInput" class="d-none" accept="image/png,image/jpeg,image/gif,image/webp" multiple>
+                                        <div class="small text-muted">
+                                            <i class="bi bi-cloud-arrow-up fs-5 d-block text-primary mb-1"></i>
+                                            Click or drag &amp; drop multiple images here (PNG, JPG, GIF, WEBP &bull; max 10 MB each)
+                                        </div>
+                                    </div>
+                                    <div id="tmImagePreviewList" class="d-flex flex-wrap gap-2 mt-2"></div>
+                                </div>
+                            ` : ''}
                         </div>
                         <div class="modal-footer bg-light">
                             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -387,6 +402,69 @@ export async function openTicketFormModal(existingTicket, onSaved) {
     const modalEl = document.getElementById('ticketFormModal');
     const modal = new bootstrap.Modal(modalEl);
     modal.show();
+
+    let selectedImages = [];
+    const previewUrls = [];
+
+    const renderModalPreviews = () => {
+        const listEl = document.getElementById('tmImagePreviewList');
+        if (!listEl) return;
+        previewUrls.forEach((u) => URL.revokeObjectURL(u));
+        previewUrls.length = 0;
+
+        listEl.innerHTML = selectedImages.map((file, idx) => {
+            const objUrl = URL.createObjectURL(file);
+            previewUrls.push(objUrl);
+            return `
+                <div class="modal-img-preview-item" title="${escapeHtml(file.name)}">
+                    <img src="${objUrl}" alt="${escapeHtml(file.name)}">
+                    <button type="button" class="btn btn-danger modal-img-remove" data-idx="${idx}" aria-label="Remove">&times;</button>
+                </div>
+            `;
+        }).join('');
+
+        listEl.querySelectorAll('.modal-img-remove').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                selectedImages.splice(Number(btn.dataset.idx), 1);
+                renderModalPreviews();
+            });
+        });
+    };
+
+    const addModalImages = (fileList) => {
+        const incoming = Array.from(fileList || []).filter((f) => f.type.startsWith('image/'));
+        if (selectedImages.length + incoming.length > 10) {
+            showToast('Maximum 10 images per upload.', 'warning');
+        }
+        selectedImages = [...selectedImages, ...incoming].slice(0, 10);
+        renderModalPreviews();
+    };
+
+    if (!isEdit) {
+        const dropzone = document.getElementById('tmImageDropzone');
+        const fileInput = document.getElementById('tmImageInput');
+
+        dropzone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', () => {
+            addModalImages(fileInput.files);
+            fileInput.value = '';
+        });
+
+        dropzone.addEventListener('dragover', (ev) => {
+            ev.preventDefault();
+            dropzone.classList.add('drag-over');
+        });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+        dropzone.addEventListener('drop', (ev) => {
+            ev.preventDefault();
+            dropzone.classList.remove('drag-over');
+            addModalImages(ev.dataTransfer?.files);
+        });
+    }
+
+    modalEl.addEventListener('hidden.bs.modal', () => {
+        previewUrls.forEach((u) => URL.revokeObjectURL(u));
+    });
 
     document.getElementById('ticketModalForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -419,7 +497,18 @@ export async function openTicketFormModal(existingTicket, onSaved) {
                 showToast('Ticket updated successfully.');
             } else {
                 const created = await apiRequest('/tickets', { method: 'POST', body: payload });
-                showToast(`Ticket ${created.ticketCode} created.`);
+                if (selectedImages.length > 0) {
+                    const formData = new FormData();
+                    selectedImages.forEach((img) => formData.append('files', img));
+                    try {
+                        await apiUploadFile(`/tickets/${created.id}/attachments/batch`, formData);
+                        showToast(`Ticket ${created.ticketCode} created with ${selectedImages.length} image(s).`);
+                    } catch (uploadErr) {
+                        showToast(`Ticket ${created.ticketCode} created, but image upload failed: ${uploadErr.message}`, 'warning');
+                    }
+                } else {
+                    showToast(`Ticket ${created.ticketCode} created.`);
+                }
             }
             modal.hide();
             if (typeof onSaved === 'function') onSaved();

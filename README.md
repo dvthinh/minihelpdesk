@@ -91,7 +91,7 @@ Base route: `/api/v1` (Full request/response docs in [docs/api-documentation.md]
 | **Auth** | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/revoke-all`, `GET /auth/me` |
 | **Dashboard** | `GET /dashboard/summary`, `GET /dashboard/charts` |
 | **Tickets** | `GET /tickets`, `GET /tickets/{id}`, `POST /tickets`, `PUT /tickets/{id}`, `PATCH /tickets/{id}/status`, `PATCH /tickets/{id}/priority`, `PATCH /tickets/{id}/assign`, `GET /tickets/{id}/history`, `GET /tickets/{id}/comments`, `POST /tickets/{id}/comments` |
-| **Attachments** | `GET /tickets/{id}/attachments`, `POST /tickets/{id}/attachments`, `GET /tickets/{id}/attachments/{attId}/download`, `DELETE /tickets/{id}/attachments/{attId}` |
+| **Attachments** | `GET /tickets/{id}/attachments`, `POST /tickets/{id}/attachments`, `POST /tickets/{id}/attachments/batch`, `GET /tickets/{id}/attachments/{attId}/preview`, `GET /tickets/{id}/attachments/{attId}/download`, `DELETE /tickets/{id}/attachments/{attId}` |
 | **SLA** | `POST /sla/run-escalations` *(Admin manual trigger; also runs automatically via `SlaEscalationBackgroundService`)* |
 | **Categories** | `GET /categories`, `POST /categories`, `PUT /categories/{id}`, `PATCH /categories/{id}/active` |
 | **Users** | `GET /users`, `POST /users`, `PUT /users/{id}`, `PATCH /users/{id}/active`, `POST /users/{id}/revoke-sessions` |

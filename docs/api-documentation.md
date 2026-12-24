@@ -149,7 +149,13 @@ Adds a comment to the ticket (`201 Created`) and dispatches email notifications 
 Lists attachments uploaded to the ticket (`200 OK`).
 
 ### `POST /api/v1/tickets/{id}/attachments`
-Uploads a file (`multipart/form-data`, form field `file`, max 10 MB). Enforces extension/MIME whitelist, binary magic-byte verification, and pluggable virus scanning (`BasicSignature` EICAR / `ClamAv`) before saving outside `wwwroot` (`201 Created`, `400 Bad Request` on validation or malware detection).
+Uploads a single file (`multipart/form-data`, form field `file`, max 10 MB). Enforces extension/MIME whitelist, binary magic-byte verification, and pluggable virus scanning (`BasicSignature` EICAR / `ClamAv`) before saving outside `wwwroot` (`201 Created`, `400 Bad Request` on validation or malware detection).
+
+### `POST /api/v1/tickets/{id}/attachments/batch`
+Uploads up to 10 files/images in a single request (`multipart/form-data`, repeated form field `files`, 50 MB total ceiling). Each file passes the full MIME/magic-byte and virus-scan pipeline (`201 Created`).
+
+### `GET /api/v1/tickets/{id}/attachments/{attachmentId}/preview`
+Streams safe inline images (`image/png`, `image/jpeg`, `image/gif`, `image/webp`) for the Ticket Detail visual gallery and lightbox viewer (`200 OK`; returns `400 Bad Request` for non-image files).
 
 ### `GET /api/v1/tickets/{id}/attachments/{attachmentId}/download`
 Streams the attachment with original filename and content type (`200 OK`).

@@ -15,7 +15,17 @@ import {
     statusBadge
 } from './utils.js';
 
+let activePasteHandler = null;
+
+function detachPasteHandler() {
+    if (activePasteHandler) {
+        window.removeEventListener('paste', activePasteHandler);
+        activePasteHandler = null;
+    }
+}
+
 export async function renderTicketDetail(container, ticketId) {
+    detachPasteHandler();
     container.innerHTML = renderLoading('Loading ticket details...');
     const user = getCurrentUser();
 
@@ -32,6 +42,9 @@ export async function renderTicketDetail(container, ticketId) {
 
         const [ticket, comments, history, attachments, users] = await Promise.all(requests);
         const assignableAgents = (users || []).filter((u) => u.role === 'Admin' || u.role === 'Agent');
+
+        const imageAttachments = (attachments || []).filter((a) => a.isImage);
+        const fileAttachments = (attachments || []).filter((a) => !a.isImage);
 
         const canEdit = user.role === 'Admin' ||
             (user.role === 'Agent' && ticket.statusName !== 'Closed') ||
@@ -62,7 +75,7 @@ export async function renderTicketDetail(container, ticketId) {
             </div>
 
             <div class="row g-3">
-                <!-- Left column: Description + Attachments + Comments -->
+                <!-- Left column: Description + Image Gallery + Documents + Comments -->
                 <div class="col-12 col-lg-8">
                     <div class="mh-card p-4 mb-3">
                         <div class="d-flex flex-wrap gap-2 mb-3">
@@ -77,19 +90,71 @@ export async function renderTicketDetail(container, ticketId) {
                         <div id="ticketDescriptionContent" class="description-box text-dark bg-light p-3 rounded-3 border"></div>
                     </div>
 
-                    <!-- Attachments -->
+                    <!-- Visual Screenshots & Image Gallery -->
                     <div class="mh-card p-4 mb-3">
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                             <h4 class="h6 fw-bold mb-0">
-                                <i class="bi bi-paperclip me-2 text-primary"></i>Attachments (${attachments.length})
+                                <i class="bi bi-images me-2 text-primary"></i>Screenshots &amp; Images (${imageAttachments.length})
+                            </h4>
+                            <button type="button" id="btnAddImagesTrigger" class="btn btn-primary btn-sm">
+                                <i class="bi bi-plus-lg me-1"></i>Add Images
+                            </button>
+                        </div>
+
+                        <div id="detailImageDropzone" class="image-dropzone p-3 text-center mb-3">
+                            <input type="file" id="multiImageInput" class="d-none" accept="image/png,image/jpeg,image/gif,image/webp" multiple>
+                            <div id="imageDropzoneLabel" class="small text-muted">
+                                <i class="bi bi-cloud-arrow-up text-primary me-1"></i>
+                                Click, drag &amp; drop multiple images, or press <kbd>Ctrl+V</kbd> to paste screenshots (PNG, JPG, GIF, WEBP &bull; up to 10 images)
+                            </div>
+                        </div>
+
+                        ${imageAttachments.length === 0
+                            ? '<div class="small text-muted text-center py-2">No screenshots attached yet. Add one or more images to illustrate the issue visually.</div>'
+                            : `
+                                <div id="imageGalleryGrid" class="row row-cols-2 row-cols-md-3 g-3">
+                                    ${imageAttachments.map((img, idx) => {
+                                        const canDelete = user.role === 'Admin' || img.uploadedByUserId === user.id;
+                                        const previewUrl = `/api/v1/tickets/${ticket.id}/attachments/${img.id}/preview`;
+                                        return `
+                                            <div class="col">
+                                                <div class="gallery-thumb-card h-100">
+                                                    <div class="gallery-thumb-img-wrap btn-open-lightbox" data-index="${idx}" title="Click to view full size">
+                                                        <img src="${previewUrl}" alt="${escapeHtml(img.originalFileName)}" class="gallery-thumb-img" loading="lazy">
+                                                    </div>
+                                                    ${canDelete ? `
+                                                        <button type="button" class="btn btn-danger btn-sm gallery-delete-btn btn-delete-att" data-id="${img.id}" title="Delete image">
+                                                            <i class="bi bi-trash"></i>
+                                                        </button>
+                                                    ` : ''}
+                                                    <div class="p-2">
+                                                        <div class="small fw-medium text-truncate" title="${escapeHtml(img.originalFileName)}">${escapeHtml(img.originalFileName)}</div>
+                                                        <div class="text-muted d-flex justify-content-between align-items-center" style="font-size:0.72rem;">
+                                                            <span>${escapeHtml(formatFileSize(img.fileSizeBytes))}</span>
+                                                            <span class="text-success"><i class="bi bi-shield-check"></i> Clean</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            `}
+                    </div>
+
+                    <!-- Other Attachments (Documents / Logs / Archives) -->
+                    <div class="mh-card p-4 mb-3">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                            <h4 class="h6 fw-bold mb-0">
+                                <i class="bi bi-paperclip me-2 text-primary"></i>Files &amp; Documents (${fileAttachments.length})
                             </h4>
                             <span class="text-muted" style="font-size:0.75rem;">Max 10 MB &bull; MIME/signature &amp; virus-scan validated</span>
                         </div>
 
                         <div id="attachmentsList" class="d-flex flex-column gap-2 mb-3">
-                            ${attachments.length === 0
-                                ? '<div class="small text-muted py-2">No files attached yet.</div>'
-                                : attachments.map((a) => {
+                            ${fileAttachments.length === 0
+                                ? '<div class="small text-muted py-1">No non-image files attached.</div>'
+                                : fileAttachments.map((a) => {
                                     const canDelete = user.role === 'Admin' || a.uploadedByUserId === user.id;
                                     return `
                                         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-2 px-3 rounded-3 border bg-light bg-opacity-50">
@@ -270,7 +335,88 @@ export async function renderTicketDetail(container, ticketId) {
 
         document.getElementById('ticketDescriptionContent').textContent = ticket.description;
 
-        // Attachment upload/download/delete
+        // Multi-image upload helper (batch endpoint)
+        const uploadImagesBatch = async (files) => {
+            const list = Array.from(files || []);
+            if (list.length === 0) return;
+
+            const dropLabel = document.getElementById('imageDropzoneLabel');
+            const triggerBtn = document.getElementById('btnAddImagesTrigger');
+            if (dropLabel) dropLabel.textContent = `Uploading ${list.length} image(s)...`;
+            if (triggerBtn) triggerBtn.disabled = true;
+
+            const formData = new FormData();
+            list.forEach((f) => formData.append('files', f));
+
+            try {
+                const uploaded = await apiUploadFile(`/tickets/${ticket.id}/attachments/batch`, formData);
+                showToast(`${uploaded.length} image(s) uploaded and verified.`);
+                renderTicketDetail(container, ticketId);
+            } catch (error) {
+                showToast(error.message || 'Image upload rejected.', 'danger');
+                if (dropLabel) {
+                    dropLabel.innerHTML = '<i class="bi bi-cloud-arrow-up text-primary me-1"></i>Click, drag &amp; drop multiple images, or press <kbd>Ctrl+V</kbd> to paste screenshots (PNG, JPG, GIF, WEBP &bull; up to 10 images)';
+                }
+                if (triggerBtn) triggerBtn.disabled = false;
+            }
+        };
+
+        const multiInput = document.getElementById('multiImageInput');
+        const dropzone = document.getElementById('detailImageDropzone');
+
+        document.getElementById('btnAddImagesTrigger').addEventListener('click', () => multiInput.click());
+        dropzone.addEventListener('click', () => multiInput.click());
+        multiInput.addEventListener('change', () => {
+            uploadImagesBatch(multiInput.files);
+            multiInput.value = '';
+        });
+
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('drag-over');
+        });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('drag-over');
+            uploadImagesBatch(e.dataTransfer?.files);
+        });
+
+        // Clipboard screenshot paste (Ctrl+V) while viewing this ticket
+        activePasteHandler = (e) => {
+            if (!window.location.hash.startsWith(`#/tickets/${ticket.id}`)) {
+                detachPasteHandler();
+                return;
+            }
+            const items = Array.from(e.clipboardData?.items || []);
+            const pastedImages = items
+                .filter((it) => it.kind === 'file' && it.type.startsWith('image/'))
+                .map((it, idx) => {
+                    const file = it.getAsFile();
+                    if (!file) return null;
+                    const ext = file.type === 'image/jpeg' ? '.jpg' : file.type === 'image/gif' ? '.gif' : file.type === 'image/webp' ? '.webp' : '.png';
+                    const name = file.name && file.name !== 'image.png' ? file.name : `screenshot-${Date.now()}-${idx + 1}${ext}`;
+                    return new File([file], name, { type: file.type });
+                })
+                .filter(Boolean);
+
+            if (pastedImages.length > 0) {
+                e.preventDefault();
+                uploadImagesBatch(pastedImages);
+            }
+        };
+        window.addEventListener('paste', activePasteHandler);
+
+        // Lightbox trigger on gallery thumbnails
+        container.querySelectorAll('.btn-open-lightbox').forEach((el) => {
+            el.addEventListener('click', () => {
+                openImageLightbox(ticket.id, imageAttachments, Number(el.dataset.index), user, () => {
+                    renderTicketDetail(container, ticketId);
+                });
+            });
+        });
+
+        // Single document/file upload
         document.getElementById('uploadAttachmentForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const fileInput = document.getElementById('attachmentFileInput');
@@ -302,7 +448,8 @@ export async function renderTicketDetail(container, ticketId) {
         });
 
         container.querySelectorAll('.btn-delete-att').forEach((btn) => {
-            btn.addEventListener('click', async () => {
+            btn.addEventListener('click', async (ev) => {
+                ev.stopPropagation();
                 btn.disabled = true;
                 try {
                     await apiRequest(`/tickets/${ticket.id}/attachments/${btn.dataset.id}`, { method: 'DELETE' });
@@ -410,6 +557,114 @@ export async function renderTicketDetail(container, ticketId) {
             ${renderError(error.message || 'Failed to load ticket.')}
         `;
     }
+}
+
+function openImageLightbox(ticketId, images, startIndex, currentUser, onChanged) {
+    if (!images || images.length === 0) return;
+
+    let currentIdx = Math.max(0, Math.min(startIndex, images.length - 1));
+    const modalHost = document.getElementById('modalHost');
+
+    modalHost.innerHTML = `
+        <div class="modal fade" id="imageLightboxModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg overflow-hidden">
+                    <div class="modal-header py-2 px-3 bg-dark text-white border-secondary">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <span id="lbCounter" class="badge text-bg-primary"></span>
+                            <span id="lbTitle" class="small fw-semibold text-truncate"></span>
+                        </div>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="lightbox-stage">
+                        <button type="button" id="lbPrevBtn" class="btn btn-dark bg-opacity-75 position-absolute start-0 ms-2 rounded-circle" aria-label="Previous image">
+                            <i class="bi bi-chevron-left"></i>
+                        </button>
+                        <img id="lbImage" src="" alt="" class="lightbox-img">
+                        <button type="button" id="lbNextBtn" class="btn btn-dark bg-opacity-75 position-absolute end-0 me-2 rounded-circle" aria-label="Next image">
+                            <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </div>
+                    <div class="modal-footer py-2 px-3 bg-light d-flex justify-content-between align-items-center">
+                        <div id="lbMeta" class="small text-muted"></div>
+                        <div class="d-flex gap-2">
+                            <button type="button" id="lbDownloadBtn" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-download me-1"></i>Download
+                            </button>
+                            <button type="button" id="lbDeleteBtn" class="btn btn-sm btn-outline-danger d-none">
+                                <i class="bi bi-trash me-1"></i>Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    const modalEl = document.getElementById('imageLightboxModal');
+    const modal = new bootstrap.Modal(modalEl);
+
+    const renderSlide = () => {
+        const img = images[currentIdx];
+        document.getElementById('lbCounter').textContent = `${currentIdx + 1} / ${images.length}`;
+        document.getElementById('lbTitle').textContent = img.originalFileName;
+        const imgEl = document.getElementById('lbImage');
+        imgEl.src = `/api/v1/tickets/${ticketId}/attachments/${img.id}/preview`;
+        imgEl.alt = img.originalFileName;
+        document.getElementById('lbMeta').textContent =
+            `${formatFileSize(img.fileSizeBytes)} • Uploaded by ${img.uploadedByName} on ${formatDateTime(img.createdAt)} • ${img.virusScanStatus}`;
+
+        document.getElementById('lbPrevBtn').classList.toggle('d-none', images.length <= 1);
+        document.getElementById('lbNextBtn').classList.toggle('d-none', images.length <= 1);
+
+        const canDelete = currentUser.role === 'Admin' || img.uploadedByUserId === currentUser.id;
+        document.getElementById('lbDeleteBtn').classList.toggle('d-none', !canDelete);
+    };
+
+    const goPrev = () => {
+        currentIdx = (currentIdx - 1 + images.length) % images.length;
+        renderSlide();
+    };
+
+    const goNext = () => {
+        currentIdx = (currentIdx + 1) % images.length;
+        renderSlide();
+    };
+
+    document.getElementById('lbPrevBtn').addEventListener('click', goPrev);
+    document.getElementById('lbNextBtn').addEventListener('click', goNext);
+
+    document.getElementById('lbDownloadBtn').addEventListener('click', async () => {
+        const img = images[currentIdx];
+        try {
+            await apiDownloadFile(`/tickets/${ticketId}/attachments/${img.id}/download`, img.originalFileName);
+        } catch (err) {
+            showToast(err.message || 'Download failed.', 'danger');
+        }
+    });
+
+    document.getElementById('lbDeleteBtn').addEventListener('click', async () => {
+        const img = images[currentIdx];
+        try {
+            await apiRequest(`/tickets/${ticketId}/attachments/${img.id}`, { method: 'DELETE' });
+            showToast('Image deleted.', 'info');
+            modal.hide();
+            onChanged();
+        } catch (err) {
+            showToast(err.message || 'Delete failed.', 'danger');
+        }
+    });
+
+    const keyHandler = (ev) => {
+        if (images.length <= 1) return;
+        if (ev.key === 'ArrowLeft') goPrev();
+        else if (ev.key === 'ArrowRight') goNext();
+    };
+    window.addEventListener('keydown', keyHandler);
+    modalEl.addEventListener('hidden.bs.modal', () => window.removeEventListener('keydown', keyHandler));
+
+    renderSlide();
+    modal.show();
 }
 
 function getAllowedStatuses(currentStatus, role) {
