@@ -137,6 +137,49 @@ public class EnterpriseFeaturesIntegrationTests(HelpdeskWebAppFactory factory)
     }
 
     [Fact]
+    public async Task ThreadedCommentReplies_PersistParentMetadataAndBlockCrossTicketReply()
+    {
+        var (adminClient, _) = await LoginAsync("admin@minihelpdesk.local", "Admin@123!");
+        var (agentClient, _) = await LoginAsync("agent@minihelpdesk.local", "Agent@123!");
+
+        // 1. Admin posts a top-level comment on Ticket 1
+        var parentResp = await adminClient.PostAsJsonAsync(
+            "/api/v1/tickets/1/comments",
+            new AddCommentRequest { Content = "Please verify the VPN gateway firmware version." });
+        parentResp.StatusCode.Should().Be(HttpStatusCode.Created);
+        var parentComment = (await parentResp.Content.ReadFromJsonAsync<TicketCommentDto>(JsonOptions))!;
+        parentComment.ParentCommentId.Should().BeNull();
+
+        // 2. Agent replies to Admin's comment on Ticket 1
+        var replyResp = await agentClient.PostAsJsonAsync(
+            "/api/v1/tickets/1/comments",
+            new AddCommentRequest
+            {
+                Content = "Checked — gateway is running firmware v7.4.2; scheduling patch.",
+                ParentCommentId = parentComment.Id
+            });
+        replyResp.StatusCode.Should().Be(HttpStatusCode.Created);
+        var replyComment = (await replyResp.Content.ReadFromJsonAsync<TicketCommentDto>(JsonOptions))!;
+        replyComment.ParentCommentId.Should().Be(parentComment.Id);
+        replyComment.ParentUserFullName.Should().Be("Alex Morgan");
+        replyComment.ParentContentPreview.Should().Contain("VPN gateway firmware");
+
+        // 3. Verify GET /comments returns the threaded reply with parent metadata
+        var comments = await adminClient.GetFromJsonAsync<List<TicketCommentDto>>("/api/v1/tickets/1/comments", JsonOptions);
+        comments.Should().ContainSingle(c => c.Id == replyComment.Id && c.ParentCommentId == parentComment.Id);
+
+        // 4. Attempting to reply to a comment belonging to Ticket 1 from Ticket 2 must fail with 400 Bad Request
+        var crossTicketResp = await adminClient.PostAsJsonAsync(
+            "/api/v1/tickets/2/comments",
+            new AddCommentRequest
+            {
+                Content = "Cross-ticket reply attempt",
+                ParentCommentId = parentComment.Id
+            });
+        crossTicketResp.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task SlaDueDatesEscalationAndEmailNotifications_PersistToSqlServer()
     {
         var (adminClient, _) = await LoginAsync("admin@minihelpdesk.local", "Admin@123!");

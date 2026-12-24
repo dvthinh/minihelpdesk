@@ -7,6 +7,7 @@ using MiniHelpdesk.Application.DTOs.Notifications;
 using MiniHelpdesk.Application.DTOs.Tickets;
 using MiniHelpdesk.Application.Interfaces;
 using MiniHelpdesk.Application.Services;
+using MiniHelpdesk.Application.Validation;
 using MiniHelpdesk.Domain.Entities;
 using MiniHelpdesk.Domain.Enums;
 using MiniHelpdesk.Domain.Exceptions;
@@ -178,5 +179,18 @@ public class EnterpriseFeaturesUnitTests
         logRepo.Verify(
             r => r.LogAsync(It.Is<NotificationLog>(n => n.Status == "Failed" && n.NotificationType == "TicketAssigned"), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public void ValidateComment_WithInvalidParentCommentId_ThrowsValidationException()
+    {
+        var act = () => RequestValidator.ValidateComment(new AddCommentRequest
+        {
+            Content = "Valid reply text",
+            ParentCommentId = 0
+        });
+
+        act.Should().Throw<ValidationException>()
+            .Which.Errors.Should().ContainKey("parentCommentId");
     }
 }

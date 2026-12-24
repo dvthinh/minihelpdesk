@@ -252,7 +252,12 @@ public class TicketService(
             throw new ForbiddenException("You do not have permission to comment on this ticket.");
         }
 
-        var comment = await ticketRepository.AddCommentAsync(id, currentUser.UserId, request.Content.Trim(), cancellationToken);
+        var comment = await ticketRepository.AddCommentAsync(
+            id,
+            currentUser.UserId,
+            request.Content.Trim(),
+            request.ParentCommentId,
+            cancellationToken);
         logger.LogInformation("Comment added to Ticket {TicketCode} by User ID {UserId}", ticket.TicketCode, currentUser.UserId);
 
         await notificationService.NotifyCommentAddedAsync(ticket, comment, cancellationToken);

@@ -88,7 +88,8 @@ public class HelpdeskWebAppFactory : WebApplicationFactory<Program>, IAsyncLifet
             Path.Combine(repoRoot, "database", "003_CreateIndexes.sql"),
             Path.Combine(repoRoot, "database", "004_CreateStoredProcedures.sql"),
             Path.Combine(repoRoot, "database", "005_SeedData.sql"),
-            Path.Combine(repoRoot, "database", "006_EnterpriseFeatures.sql")
+            Path.Combine(repoRoot, "database", "006_EnterpriseFeatures.sql"),
+            Path.Combine(repoRoot, "database", "007_CommentReplies.sql")
         };
 
         await using var testConn = new SqlConnection(TestConnectionString);

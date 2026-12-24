@@ -132,6 +132,7 @@ sqlcmd -S localhost -E -d MiniHelpdeskDB -b -i database/003_CreateIndexes.sql
 sqlcmd -S localhost -E -d MiniHelpdeskDB -b -i database/004_CreateStoredProcedures.sql
 sqlcmd -S localhost -E -d MiniHelpdeskDB -b -i database/005_SeedData.sql
 sqlcmd -S localhost -E -d MiniHelpdeskDB -b -i database/006_EnterpriseFeatures.sql
+sqlcmd -S localhost -E -d MiniHelpdeskDB -b -i database/007_CommentReplies.sql
 ```
 
 ### 2. Configure Application Settings

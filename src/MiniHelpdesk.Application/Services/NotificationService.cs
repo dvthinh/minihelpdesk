@@ -65,6 +65,13 @@ public class NotificationService(
             recipients[ticket.AssignedUserEmail] = ticket.AssignedUserName ?? "Agent";
         }
 
+        if (comment.ParentUserId.HasValue &&
+            comment.ParentUserId.Value != comment.UserId &&
+            !string.IsNullOrWhiteSpace(comment.ParentUserEmail))
+        {
+            recipients[comment.ParentUserEmail] = comment.ParentUserFullName ?? "User";
+        }
+
         if (recipients.Count == 0)
         {
             return;

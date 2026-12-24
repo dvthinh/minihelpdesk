@@ -90,7 +90,7 @@ public interface ITicketRepository
 
     Task<IReadOnlyList<TicketHistoryDto>> GetHistoryAsync(long ticketId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<TicketCommentDto>> GetCommentsAsync(long ticketId, CancellationToken cancellationToken = default);
-    Task<TicketCommentDto> AddCommentAsync(long ticketId, int userId, string content, CancellationToken cancellationToken = default);
+    Task<TicketCommentDto> AddCommentAsync(long ticketId, int userId, string content, long? parentCommentId = null, CancellationToken cancellationToken = default);
 }
 
 public interface IDashboardRepository

@@ -140,9 +140,12 @@ Returns reverse-chronological audit trail for the ticket (`200 OK`).
 Returns chronological comments for the ticket (`200 OK`).
 
 ### `POST /api/v1/tickets/{id}/comments`
-Adds a comment to the ticket (`201 Created`) and dispatches email notifications to the ticket requester/assignee.
+Adds a top-level comment or threaded reply (`parentCommentId` optional; validated to belong to the same ticket) (`201 Created`) and dispatches email notifications to the ticket requester, assignee, and replied-to author.
 ```json
-{ "content": "Diagnostics complete; applying VPN client patch." }
+{
+  "content": "Diagnostics complete; applying VPN client patch.",
+  "parentCommentId": 12
+}
 ```
 
 ### `GET /api/v1/tickets/{id}/attachments`

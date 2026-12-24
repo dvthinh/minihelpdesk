@@ -70,7 +70,7 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
     {
         return ex.Number switch
         {
-            50001 or 50002 or 50003 => (StatusCodes.Status400BadRequest, "Bad Request", ex.Message),
+            50001 or 50002 or 50003 or 50005 => (StatusCodes.Status400BadRequest, "Bad Request", ex.Message),
             50004 => (StatusCodes.Status404NotFound, "Not Found", "The requested resource was not found."),
             2601 or 2627 => (StatusCodes.Status409Conflict, "Conflict", "A record with the same unique value already exists."),
             547 => (StatusCodes.Status409Conflict, "Conflict", "This operation violates a data relationship constraint."),

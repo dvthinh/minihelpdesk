@@ -392,6 +392,34 @@ body {
     border-radius: 50%;
 }
 
+/* Threaded Reply Comments */
+.comment-replies-thread {
+    margin-left: 1.5rem;
+    padding-left: 1rem;
+    border-left: 2px solid #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-top: 0.65rem;
+}
+
+.comment-reply-quote {
+    background-color: #f1f5f9;
+    border-left: 3px solid var(--mh-primary);
+    border-radius: 0.35rem;
+    padding: 0.35rem 0.6rem;
+    font-size: 0.78rem;
+    color: #475569;
+}
+
+.inline-reply-box {
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    background-color: #ffffff;
+    border: 1px solid #bfdbfe;
+}
+
 /* Responsive */
 .sidebar-backdrop {
     position: fixed;

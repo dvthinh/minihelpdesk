@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using MiniHelpdesk.Domain.Enums;
 using MiniHelpdesk.Domain.Rules;
 
@@ -84,6 +85,12 @@ public class TicketCommentDto
     public int UserId { get; set; }
     public string UserFullName { get; set; } = string.Empty;
     public string UserRole { get; set; } = string.Empty;
+    public long? ParentCommentId { get; set; }
+    public int? ParentUserId { get; set; }
+    public string? ParentUserFullName { get; set; }
+    [JsonIgnore]
+    public string? ParentUserEmail { get; set; }
+    public string? ParentContentPreview { get; set; }
     public string Content { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
 }
@@ -91,6 +98,7 @@ public class TicketCommentDto
 public class AddCommentRequest
 {
     public string Content { get; set; } = string.Empty;
+    public long? ParentCommentId { get; set; }
 }
 
 public class TicketHistoryDto

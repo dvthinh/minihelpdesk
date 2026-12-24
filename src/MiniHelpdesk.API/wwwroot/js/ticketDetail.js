@@ -204,27 +204,14 @@ export async function renderTicketDetail(container, ticketId) {
                         </form>
                     </div>
 
-                    <!-- Comments -->
+                    <!-- Comments & Threaded Replies -->
                     <div class="mh-card p-4">
                         <h4 class="h6 fw-bold mb-3">
                             <i class="bi bi-chat-left-text me-2 text-primary"></i>Comments (${comments.length})
                         </h4>
 
                         <div id="commentsList" class="d-flex flex-column gap-3 mb-4">
-                            ${comments.length === 0
-                                ? renderEmpty('No comments yet', 'Add an update or reply below.')
-                                : comments.map((c) => `
-                                    <div class="p-3 rounded-3 border bg-light bg-opacity-50">
-                                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <strong class="small">${escapeHtml(c.userFullName)}</strong>
-                                                ${roleBadge(c.userRole)}
-                                            </div>
-                                            <span class="text-muted" style="font-size:0.76rem;">${escapeHtml(formatDateTime(c.createdAt))}</span>
-                                        </div>
-                                        <div class="description-box small text-dark">${escapeHtml(c.content)}</div>
-                                    </div>
-                                `).join('')}
+                            ${renderThreadedComments(comments)}
                         </div>
 
                         <form id="addCommentForm">
@@ -575,6 +562,75 @@ export async function renderTicketDetail(container, ticketId) {
                 submitBtn.disabled = false;
             }
         });
+
+        // Inline Reply Comment composer handlers
+        container.querySelectorAll('.btn-reply-comment').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const parentId = Number(btn.dataset.commentId);
+                const parentAuthor = btn.dataset.author || 'User';
+
+                // Close any existing inline reply box
+                container.querySelectorAll('.inline-reply-box').forEach((box) => box.remove());
+
+                const slot = container.querySelector(`.reply-composer-slot[data-slot-id="${parentId}"]`);
+                if (!slot) return;
+
+                slot.innerHTML = `
+                    <form class="inline-reply-box" data-parent-id="${parentId}">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="small fw-semibold text-primary">
+                                <i class="bi bi-reply-fill me-1"></i>Replying to ${escapeHtml(parentAuthor)}
+                            </span>
+                            <button type="button" class="btn-close btn-sm btn-cancel-reply" aria-label="Cancel reply"></button>
+                        </div>
+                        <textarea class="form-control form-control-sm mb-2 reply-textarea" rows="2" maxlength="2000" required placeholder="Write a reply... (Ctrl+Enter to send)"></textarea>
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm btn-cancel-reply">Cancel</button>
+                            <button type="submit" class="btn btn-primary btn-sm px-3 btn-send-reply">
+                                <i class="bi bi-send me-1"></i>Send Reply
+                            </button>
+                        </div>
+                    </form>
+                `;
+
+                const form = slot.querySelector('.inline-reply-box');
+                const textarea = form.querySelector('.reply-textarea');
+                textarea.focus();
+
+                form.querySelectorAll('.btn-cancel-reply').forEach((cancelBtn) => {
+                    cancelBtn.addEventListener('click', () => {
+                        slot.innerHTML = '';
+                    });
+                });
+
+                textarea.addEventListener('keydown', (ev) => {
+                    if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
+                        ev.preventDefault();
+                        form.requestSubmit();
+                    }
+                });
+
+                form.addEventListener('submit', async (ev) => {
+                    ev.preventDefault();
+                    const replyText = textarea.value.trim();
+                    if (!replyText) return;
+
+                    const sendBtn = form.querySelector('.btn-send-reply');
+                    sendBtn.disabled = true;
+                    try {
+                        await apiRequest(`/tickets/${ticket.id}/comments`, {
+                            method: 'POST',
+                            body: { content: replyText, parentCommentId: parentId }
+                        });
+                        showToast('Reply posted.');
+                        renderTicketDetail(container, ticketId);
+                    } catch (error) {
+                        showToast(error.message || 'Failed to post reply.', 'danger');
+                        sendBtn.disabled = false;
+                    }
+                });
+            });
+        });
     } catch (error) {
         container.innerHTML = `
             <div class="mb-3"><a href="#/tickets" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Back to Tickets</a></div>
@@ -689,6 +745,77 @@ function openImageLightbox(ticketId, images, startIndex, currentUser, onChanged)
 
     renderSlide();
     modal.show();
+}
+
+function renderThreadedComments(comments) {
+    if (!comments || comments.length === 0) {
+        return renderEmpty('No comments yet', 'Add an update or reply below.');
+    }
+
+    const byId = new Map(comments.map((c) => [c.id, c]));
+    const rootThreads = [];
+    const repliesByRootId = new Map();
+
+    const findRootId = (comment) => {
+        let current = comment;
+        const visited = new Set([current.id]);
+        while (current.parentCommentId && byId.has(current.parentCommentId) && !visited.has(current.parentCommentId)) {
+            current = byId.get(current.parentCommentId);
+            visited.add(current.id);
+        }
+        return current.id;
+    };
+
+    for (const c of comments) {
+        if (!c.parentCommentId || !byId.has(c.parentCommentId)) {
+            rootThreads.push(c);
+        } else {
+            const rootId = findRootId(c);
+            if (!repliesByRootId.has(rootId)) {
+                repliesByRootId.set(rootId, []);
+            }
+            repliesByRootId.get(rootId).push(c);
+        }
+    }
+
+    const renderCommentCard = (c, isReply) => `
+        <div class="p-3 rounded-3 border ${isReply ? 'bg-white' : 'bg-light bg-opacity-50'}" data-comment-card-id="${c.id}">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <strong class="small">${escapeHtml(c.userFullName)}</strong>
+                    ${roleBadge(c.userRole)}
+                    ${c.parentUserFullName ? `<span class="text-muted" style="font-size:0.75rem;"><i class="bi bi-reply-fill text-primary me-1"></i>replied to <strong>${escapeHtml(c.parentUserFullName)}</strong></span>` : ''}
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted" style="font-size:0.76rem;">${escapeHtml(formatDateTime(c.createdAt))}</span>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small btn-reply-comment" data-comment-id="${c.id}" data-author="${escapeHtml(c.userFullName)}">
+                        <i class="bi bi-reply me-1"></i>Reply
+                    </button>
+                </div>
+            </div>
+            ${c.parentContentPreview ? `
+                <div class="comment-reply-quote mb-2">
+                    <span class="fw-semibold">${escapeHtml(c.parentUserFullName || 'Comment')}:</span> ${escapeHtml(c.parentContentPreview)}
+                </div>
+            ` : ''}
+            <div class="description-box small text-dark">${escapeHtml(c.content)}</div>
+            <div class="reply-composer-slot" data-slot-id="${c.id}"></div>
+        </div>
+    `;
+
+    return rootThreads.map((root) => {
+        const replies = repliesByRootId.get(root.id) || [];
+        return `
+            <div class="comment-thread-group">
+                ${renderCommentCard(root, false)}
+                ${replies.length > 0 ? `
+                    <div class="comment-replies-thread">
+                        ${replies.map((r) => renderCommentCard(r, true)).join('')}
+                    </div>
+                ` : ''}
+            </div>
+        `;
+    }).join('');
 }
 
 function getAllowedStatuses(currentStatus, role) {

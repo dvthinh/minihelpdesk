@@ -140,11 +140,17 @@ public static partial class RequestValidator
 
     public static void ValidateComment(AddCommentRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Content))
-            throw new ValidationException("content", "Comment content is required.");
+        var errors = new Dictionary<string, string[]>();
 
-        if (request.Content.Trim().Length > 2000)
-            throw new ValidationException("content", "Comment content cannot exceed 2000 characters.");
+        if (string.IsNullOrWhiteSpace(request.Content))
+            errors["content"] = ["Comment content is required."];
+        else if (request.Content.Trim().Length > 2000)
+            errors["content"] = ["Comment content cannot exceed 2000 characters."];
+
+        if (request.ParentCommentId.HasValue && request.ParentCommentId.Value <= 0)
+            errors["parentCommentId"] = ["ParentCommentId must be a positive integer."];
+
+        ThrowIfAny(errors);
     }
 
     public static void ValidateCategory(string? name, string? description)

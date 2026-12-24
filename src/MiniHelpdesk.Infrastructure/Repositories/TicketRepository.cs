@@ -201,13 +201,18 @@ public class TicketRepository(ISqlConnectionFactory connectionFactory) : ITicket
         return rows.AsList();
     }
 
-    public async Task<TicketCommentDto> AddCommentAsync(long ticketId, int userId, string content, CancellationToken cancellationToken = default)
+    public async Task<TicketCommentDto> AddCommentAsync(
+        long ticketId,
+        int userId,
+        string content,
+        long? parentCommentId = null,
+        CancellationToken cancellationToken = default)
     {
         using var conn = connectionFactory.CreateConnection();
         return await conn.QuerySingleAsync<TicketCommentDto>(
             new CommandDefinition(
                 "dbo.sp_Ticket_AddComment",
-                new { TicketId = ticketId, UserId = userId, Content = content },
+                new { TicketId = ticketId, UserId = userId, Content = content, ParentCommentId = parentCommentId },
                 commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));
     }
