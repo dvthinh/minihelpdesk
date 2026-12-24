@@ -32,7 +32,15 @@ export async function login(email, password) {
 
 export async function logout() {
     try {
-        await apiRequest('/auth/logout', { method: 'POST', skipAuthRedirect: true });
+        await apiRequest('/auth/logout', { method: 'POST', body: {}, skipAuthRedirect: true });
+    } finally {
+        currentUser = null;
+    }
+}
+
+export async function revokeAllSessions() {
+    try {
+        await apiRequest('/auth/revoke-all', { method: 'POST', skipAuthRedirect: true });
     } finally {
         currentUser = null;
     }

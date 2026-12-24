@@ -33,9 +33,10 @@ secrets.json
 *.ndf
 *.bak
 
-## Logs & OS files
+## Logs, uploads & OS files
 *.log
 logs/
+App_Data/
 Thumbs.db
 Desktop.ini
 .DS_Store

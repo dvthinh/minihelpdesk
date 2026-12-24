@@ -13,6 +13,7 @@ public class TicketService(
     ITicketRepository ticketRepository,
     ICategoryRepository categoryRepository,
     IUserRepository userRepository,
+    INotificationService notificationService,
     ILogger<TicketService> logger) : ITicketService
 {
     public Task<PagedResult<TicketDto>> SearchAsync(
@@ -33,6 +34,7 @@ public class TicketService(
             AssignedUserId = request.AssignedUserId,
             DateFrom = request.DateFrom,
             DateTo = RequestValidator.NormalizeEndDate(request.DateTo),
+            OnlyOverdue = request.OnlyOverdue,
             SortBy = string.IsNullOrWhiteSpace(request.SortBy) ? "createdAt" : request.SortBy.Trim(),
             SortDir = string.IsNullOrWhiteSpace(request.SortDir) ? "desc" : request.SortDir.Trim()
         };
@@ -76,6 +78,12 @@ public class TicketService(
             cancellationToken);
 
         logger.LogInformation("Ticket {TicketCode} created by User ID {UserId}", created.TicketCode, currentUser.UserId);
+
+        if (created.AssignedUserId.HasValue)
+        {
+            await notificationService.NotifyTicketAssignedAsync(created, currentUser.FullName, cancellationToken);
+        }
+
         return created;
     }
 
@@ -208,6 +216,11 @@ public class TicketService(
             "Ticket {TicketCode} assigned to User ID {AssignedUserId} by User ID {UserId}",
             existing.TicketCode, request.AssignedUserId, currentUser.UserId);
 
+        if (updated.AssignedUserId.HasValue && updated.AssignedUserId != existing.AssignedUserId)
+        {
+            await notificationService.NotifyTicketAssignedAsync(updated, currentUser.FullName, cancellationToken);
+        }
+
         return updated;
     }
 
@@ -241,6 +254,8 @@ public class TicketService(
 
         var comment = await ticketRepository.AddCommentAsync(id, currentUser.UserId, request.Content.Trim(), cancellationToken);
         logger.LogInformation("Comment added to Ticket {TicketCode} by User ID {UserId}", ticket.TicketCode, currentUser.UserId);
+
+        await notificationService.NotifyCommentAddedAsync(ticket, comment, cancellationToken);
         return comment;
     }
 

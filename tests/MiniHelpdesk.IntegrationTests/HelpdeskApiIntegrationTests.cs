@@ -14,7 +14,8 @@ using Xunit;
 
 namespace MiniHelpdesk.IntegrationTests;
 
-public class HelpdeskApiIntegrationTests(HelpdeskWebAppFactory factory) : IClassFixture<HelpdeskWebAppFactory>
+[Collection("SqlServerIntegration")]
+public class HelpdeskApiIntegrationTests(HelpdeskWebAppFactory factory)
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

@@ -17,6 +17,7 @@ public class TicketServiceTests
     private readonly Mock<ITicketRepository> _ticketRepo = new();
     private readonly Mock<ICategoryRepository> _categoryRepo = new();
     private readonly Mock<IUserRepository> _userRepo = new();
+    private readonly Mock<INotificationService> _notificationService = new();
     private readonly TicketService _sut;
 
     public TicketServiceTests()
@@ -25,6 +26,7 @@ public class TicketServiceTests
             _ticketRepo.Object,
             _categoryRepo.Object,
             _userRepo.Object,
+            _notificationService.Object,
             NullLogger<TicketService>.Instance);
     }
 

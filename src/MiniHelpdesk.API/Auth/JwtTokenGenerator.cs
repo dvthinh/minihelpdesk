@@ -12,13 +12,16 @@ public class JwtTokenGenerator(IOptions<JwtOptions> options) : IJwtTokenGenerato
 {
     private readonly JwtOptions _options = options.Value;
 
-    public (string Token, DateTime ExpiresAtUtc) GenerateToken(User user)
+    public int RefreshTokenExpirationDays => _options.RefreshTokenExpirationDays;
+
+    public (string Token, string Jti, DateTime ExpiresAtUtc) GenerateToken(User user)
     {
         var keyBytes = Encoding.UTF8.GetBytes(_options.Key);
         var signingKey = new SymmetricSecurityKey(keyBytes);
         var credentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);
 
         var expiresAtUtc = DateTime.UtcNow.AddMinutes(_options.ExpirationMinutes);
+        var jti = Guid.NewGuid().ToString("N");
 
         Claim[] claims =
         [
@@ -28,7 +31,7 @@ public class JwtTokenGenerator(IOptions<JwtOptions> options) : IJwtTokenGenerato
             new(ClaimTypes.Email, user.Email),
             new(ClaimTypes.Name, user.FullName),
             new(ClaimTypes.Role, user.Role),
-            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
+            new(JwtRegisteredClaimNames.Jti, jti)
         ];
 
         var tokenDescriptor = new JwtSecurityToken(
@@ -40,6 +43,6 @@ public class JwtTokenGenerator(IOptions<JwtOptions> options) : IJwtTokenGenerato
             signingCredentials: credentials);
 
         var token = new JwtSecurityTokenHandler().WriteToken(tokenDescriptor);
-        return (token, expiresAtUtc);
+        return (token, jti, expiresAtUtc);
     }
 }

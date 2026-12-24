@@ -1,5 +1,5 @@
 import { setUnauthorizedHandler } from './api.js';
-import { clearCurrentUser, fetchSessionUser, getCurrentUser, login, logout } from './auth.js';
+import { clearCurrentUser, fetchSessionUser, getCurrentUser, login, logout, revokeAllSessions } from './auth.js';
 import { renderCategoriesPage } from './categories.js';
 import { renderDashboard } from './dashboard.js';
 import { renderReportsPage } from './reports.js';
@@ -152,6 +152,12 @@ function wireEvents() {
 
     document.getElementById('sidebarLogoutBtn').addEventListener('click', doLogout);
     document.getElementById('topbarLogoutBtn').addEventListener('click', doLogout);
+    document.getElementById('topbarRevokeAllBtn').addEventListener('click', async () => {
+        await revokeAllSessions();
+        showToast('All active sessions revoked.', 'info');
+        window.location.hash = '#/login';
+        showLoginScreen();
+    });
 
     document.querySelectorAll('.demo-fill-btn').forEach((btn) => {
         btn.addEventListener('click', () => {

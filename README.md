@@ -9,14 +9,20 @@ Designed as a clean full-stack .NET portfolio application showcasing practical C
 ## Main Features
 
 - **Role-Based Access Control (Admin, Agent, Requester)** enforced server-side on every endpoint and database query.
-- **Live SQL Dashboard**: 7 real-time KPI cards (Total, Open, In Progress, Resolved, Closed, High/Urgent, Last 7 Days) and 3 interactive Chart.js charts (7-day trend, status distribution, priority distribution).
-- **Full Ticket Workflow**:
+- **Enterprise Session Security (Refresh Tokens & Server-Side Revocation)**:
+  - Short-lived JWT Access Tokens + rotating 7-day Refresh Tokens (`HttpOnly`, `SameSite=Strict` cookies + Bearer API support) with SHA-256 hash storage and **token-reuse family revocation**.
+  - Server-side `RevokedAccessTokens` (`jti`) list immediately invalidates logged-out or revoked JWTs before expiration; supports "Sign Out All Devices" and Admin forced session revocation.
+- **Live SQL Dashboard**: 8 real-time KPI cards (Total, Open, In Progress, Resolved, Closed, High/Urgent, **SLA Overdue**, Last 7 Days) and 3 interactive Chart.js charts.
+- **Full Ticket Workflow + SLA Escalation**:
   - Concurrency-safe yearly ticket code generation (`HD-2026-000001`) using SQL Server `UPDLOCK, HOLDLOCK` sequences.
-  - Database-level search, multi-filter (Status, Priority, Category, Date Range), safe whitelisted sorting, and `OFFSET/FETCH` server-side pagination.
+  - Automatic priority-based **SLA Due Dates** (`Urgent: 4h`, `High: 8h`, `Normal: 24h`, `Low: 72h`), visual SLA status badges (`On Track`, `At Risk`, `Overdue`, `SLA Met`), and an automated **`SlaEscalationBackgroundService`** worker that escalates overdue tickets transactionally and notifies agents/admins.
+  - Database-level search, multi-filter (Status, Priority, Category, Date Range, Overdue SLA), safe whitelisted sorting, and `OFFSET/FETCH` server-side pagination.
   - Status workflow transition enforcement, priority management, and Admin agent assignment.
-  - Threaded comments and transactional **Audit History** tracking every creation, edit, status change, priority change, and assignment.
+  - **File Attachments** with extension, MIME type, file size (10 MB max), **magic-byte signature verification**, randomized storage outside `wwwroot`, and a pluggable **Virus-Scan Hook** (`BasicSignature` with EICAR detection for local dev/testing, or `ClamAv` TCP `INSTREAM` daemon for production).
+  - Threaded comments and transactional **Audit History** tracking every creation, edit, status/priority change, assignment, attachment, and SLA escalation.
+- **Email Notifications (SMTP / SendGrid / Log)**: Dispatches formatted emails on ticket assignment, new comments, and overdue SLA escalations with resilient delivery logging (`NotificationLogs`).
 - **Category Management (Admin)**: Create, edit, and activate/deactivate categories (referential integrity prevents deleting categories referenced by tickets).
-- **User Management (Admin)**: Create, edit, assign roles, and activate/deactivate users with BCrypt password hashing.
+- **User Management (Admin)**: Create, edit, assign roles, revoke active sessions, and activate/deactivate users with BCrypt password hashing.
 - **Reports & Safe CSV Export (Admin)**: Date-range filtered reports by Status, Priority, Category, and Agent Workload, plus RFC 4180 CSV export with formula-injection protection.
 - **Interactive Swagger / OpenAPI Documentation** at `/swagger`.
 
@@ -82,11 +88,13 @@ Base route: `/api/v1` (Full request/response docs in [docs/api-documentation.md]
 
 | Area | Endpoints |
 | --- | --- |
-| **Auth** | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` |
+| **Auth** | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/revoke-all`, `GET /auth/me` |
 | **Dashboard** | `GET /dashboard/summary`, `GET /dashboard/charts` |
 | **Tickets** | `GET /tickets`, `GET /tickets/{id}`, `POST /tickets`, `PUT /tickets/{id}`, `PATCH /tickets/{id}/status`, `PATCH /tickets/{id}/priority`, `PATCH /tickets/{id}/assign`, `GET /tickets/{id}/history`, `GET /tickets/{id}/comments`, `POST /tickets/{id}/comments` |
+| **Attachments** | `GET /tickets/{id}/attachments`, `POST /tickets/{id}/attachments`, `GET /tickets/{id}/attachments/{attId}/download`, `DELETE /tickets/{id}/attachments/{attId}` |
+| **SLA** | `POST /sla/run-escalations` *(Admin manual trigger; also runs automatically via `SlaEscalationBackgroundService`)* |
 | **Categories** | `GET /categories`, `POST /categories`, `PUT /categories/{id}`, `PATCH /categories/{id}/active` |
-| **Users** | `GET /users`, `POST /users`, `PUT /users/{id}`, `PATCH /users/{id}/active` |
+| **Users** | `GET /users`, `POST /users`, `PUT /users/{id}`, `PATCH /users/{id}/active`, `POST /users/{id}/revoke-sessions` |
 | **Reports** | `GET /reports/tickets-by-status`, `GET /reports/tickets-by-priority`, `GET /reports/tickets-by-category`, `GET /reports/agent-performance`, `GET /reports/export-csv` |
 
 ---
@@ -123,6 +131,7 @@ sqlcmd -S localhost -E -d MiniHelpdeskDB -b -i database/002_CreateTables.sql
 sqlcmd -S localhost -E -d MiniHelpdeskDB -b -i database/003_CreateIndexes.sql
 sqlcmd -S localhost -E -d MiniHelpdeskDB -b -i database/004_CreateStoredProcedures.sql
 sqlcmd -S localhost -E -d MiniHelpdeskDB -b -i database/005_SeedData.sql
+sqlcmd -S localhost -E -d MiniHelpdeskDB -b -i database/006_EnterpriseFeatures.sql
 ```
 
 ### 2. Configure Application Settings

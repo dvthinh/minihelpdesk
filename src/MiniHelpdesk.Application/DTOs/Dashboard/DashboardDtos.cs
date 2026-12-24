@@ -9,6 +9,7 @@ public class DashboardSummaryDto
     public int ClosedTickets { get; set; }
     public int HighPriorityTickets { get; set; }
     public int TicketsLast7Days { get; set; }
+    public int OverdueTickets { get; set; }
 }
 
 public class DailyTicketPointDto

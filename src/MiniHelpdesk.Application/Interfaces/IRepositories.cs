@@ -16,7 +16,8 @@ public interface IPasswordHasher
 
 public interface IJwtTokenGenerator
 {
-    (string Token, DateTime ExpiresAtUtc) GenerateToken(User user);
+    (string Token, string Jti, DateTime ExpiresAtUtc) GenerateToken(User user);
+    int RefreshTokenExpirationDays { get; }
 }
 
 public interface IUserRepository

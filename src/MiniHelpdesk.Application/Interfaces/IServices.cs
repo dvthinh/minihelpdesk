@@ -11,6 +11,9 @@ namespace MiniHelpdesk.Application.Interfaces;
 public interface IAuthService
 {
     Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default);
+    Task<LoginResponse> RefreshAsync(string? refreshToken, CancellationToken cancellationToken = default);
+    Task LogoutAsync(int? userId, string? accessTokenJti, DateTime? accessTokenExpiresAtUtc, string? refreshToken, CancellationToken cancellationToken = default);
+    Task RevokeAllSessionsAsync(int userId, string? currentAccessTokenJti, DateTime? currentAccessTokenExpiresAtUtc, string reason, CancellationToken cancellationToken = default);
     Task<UserProfileDto> GetCurrentUserAsync(int userId, CancellationToken cancellationToken = default);
 }
 
@@ -48,6 +51,7 @@ public interface IUserService
     Task<UserDto> CreateAsync(CreateUserRequest request, CurrentUserContext currentUser, CancellationToken cancellationToken = default);
     Task<UserDto> UpdateAsync(int id, UpdateUserRequest request, CurrentUserContext currentUser, CancellationToken cancellationToken = default);
     Task SetActiveAsync(int id, SetUserActiveRequest request, CurrentUserContext currentUser, CancellationToken cancellationToken = default);
+    Task RevokeUserSessionsAsync(int id, CurrentUserContext currentUser, CancellationToken cancellationToken = default);
 }
 
 public interface IReportService

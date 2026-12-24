@@ -1,4 +1,5 @@
 import { apiRequest } from './api.js';
+import { getCurrentUser } from './auth.js';
 import {
     escapeHtml,
     formatDateShort,
@@ -6,6 +7,8 @@ import {
     renderEmpty,
     renderError,
     renderLoading,
+    showToast,
+    slaBadge,
     statusBadge
 } from './utils.js';
 
@@ -27,13 +30,15 @@ export async function renderDashboard(container) {
             apiRequest('/tickets?pageNumber=1&pageSize=6&sortBy=createdAt&sortDir=desc')
         ]);
 
+        const user = getCurrentUser();
         const kpiCards = [
             { label: 'Total Tickets', value: summary.totalTickets, icon: 'bi-ticket-perforated', bg: '#dbeafe', color: '#1d4ed8' },
             { label: 'Open', value: summary.openTickets, icon: 'bi-folder2-open', bg: '#e0f2fe', color: '#0369a1' },
             { label: 'In Progress', value: summary.inProgressTickets, icon: 'bi-hourglass-split', bg: '#fef3c7', color: '#b45309' },
             { label: 'Resolved', value: summary.resolvedTickets, icon: 'bi-check-circle', bg: '#d1fae5', color: '#047857' },
             { label: 'Closed', value: summary.closedTickets, icon: 'bi-archive', bg: '#e2e8f0', color: '#475569' },
-            { label: 'High / Urgent', value: summary.highPriorityTickets, icon: 'bi-exclamation-octagon', bg: '#fee2e2', color: '#b91c1c' },
+            { label: 'High / Urgent', value: summary.highPriorityTickets, icon: 'bi-exclamation-octagon', bg: '#ffedd5', color: '#c2410c' },
+            { label: 'SLA Overdue', value: summary.overdueTickets, icon: 'bi-alarm', bg: '#fee2e2', color: '#b91c1c' },
             { label: 'Last 7 Days', value: summary.ticketsLast7Days, icon: 'bi-calendar-week', bg: '#ede9fe', color: '#6d28d9' }
         ];
 
@@ -41,16 +46,23 @@ export async function renderDashboard(container) {
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
                 <div>
                     <h3 class="h5 fw-bold mb-1">Overview</h3>
-                    <p class="text-muted small mb-0">Live support queue metrics from SQL Server</p>
+                    <p class="text-muted small mb-0">Live support queue &amp; SLA metrics from SQL Server</p>
                 </div>
-                <a href="#/tickets" class="btn btn-primary btn-sm px-3">
-                    <i class="bi bi-ticket-detailed me-1"></i>View All Tickets
-                </a>
+                <div class="d-flex gap-2">
+                    ${user?.role === 'Admin' ? `
+                        <button type="button" id="btnRunSlaSweep" class="btn btn-outline-danger btn-sm px-3">
+                            <i class="bi bi-bell me-1"></i>Run SLA Escalation Check
+                        </button>
+                    ` : ''}
+                    <a href="#/tickets" class="btn btn-primary btn-sm px-3">
+                        <i class="bi bi-ticket-detailed me-1"></i>View All Tickets
+                    </a>
+                </div>
             </div>
 
             <div class="row g-3 mb-4">
                 ${kpiCards.map((card) => `
-                    <div class="col-6 col-md-4 col-xl">
+                    <div class="col-6 col-md-4 col-xl-3">
                         <div class="mh-card kpi-card p-3 h-100">
                             <div class="d-flex align-items-center justify-content-between mb-2">
                                 <span class="text-muted small fw-medium">${escapeHtml(card.label)}</span>
@@ -108,6 +120,7 @@ export async function renderDashboard(container) {
                                         <th>Category</th>
                                         <th>Priority</th>
                                         <th>Status</th>
+                                        <th>SLA</th>
                                         <th>Assigned To</th>
                                         <th>Created</th>
                                     </tr>
@@ -120,6 +133,7 @@ export async function renderDashboard(container) {
                                             <td class="text-muted small">${escapeHtml(t.categoryName)}</td>
                                             <td>${priorityBadge(t.priorityName)}</td>
                                             <td>${statusBadge(t.statusName)}</td>
+                                            <td>${slaBadge(t.slaStatus)}</td>
                                             <td class="small">${escapeHtml(t.assignedUserName || 'Unassigned')}</td>
                                             <td class="text-muted small">${escapeHtml(formatDateShort(t.createdAt))}</td>
                                         </tr>
@@ -130,6 +144,21 @@ export async function renderDashboard(container) {
                 </div>
             </div>
         `;
+
+        const slaBtn = document.getElementById('btnRunSlaSweep');
+        if (slaBtn) {
+            slaBtn.addEventListener('click', async () => {
+                slaBtn.disabled = true;
+                try {
+                    const res = await apiRequest('/sla/run-escalations', { method: 'POST' });
+                    showToast(`SLA sweep complete: ${res.escalatedCount} ticket(s) escalated.`);
+                    renderDashboard(container);
+                } catch (err) {
+                    showToast(err.message || 'SLA check failed.', 'danger');
+                    slaBtn.disabled = false;
+                }
+            });
+        }
 
         renderCharts(charts);
     } catch (error) {

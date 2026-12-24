@@ -16,7 +16,7 @@ public static partial class RequestValidator
 
     private static readonly HashSet<string> AllowedSortColumns = new(StringComparer.OrdinalIgnoreCase)
     {
-        "createdAt", "updatedAt", "ticketCode", "title", "priority", "status"
+        "createdAt", "updatedAt", "ticketCode", "title", "priority", "status", "slaDueAt"
     };
 
     public static void ValidateLogin(LoginRequest request)

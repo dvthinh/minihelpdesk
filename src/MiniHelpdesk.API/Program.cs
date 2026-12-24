@@ -1,3 +1,5 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -6,6 +8,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using MiniHelpdesk.API.Auth;
+using MiniHelpdesk.API.BackgroundJobs;
 using MiniHelpdesk.API.Middleware;
 using MiniHelpdesk.Application;
 using MiniHelpdesk.Application.Interfaces;
@@ -27,6 +30,7 @@ builder.Services
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure();
 builder.Services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+builder.Services.AddHostedService<SlaEscalationBackgroundService>();
 
 // Controllers & JSON serialization
 builder.Services.AddControllers()
@@ -95,6 +99,18 @@ builder.Services
                 }
 
                 return Task.CompletedTask;
+            },
+            OnTokenValidated = async context =>
+            {
+                var jti = context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Jti);
+                if (!string.IsNullOrWhiteSpace(jti))
+                {
+                    var revocationService = context.HttpContext.RequestServices.GetRequiredService<ITokenRevocationService>();
+                    if (await revocationService.IsRevokedAsync(jti, context.HttpContext.RequestAborted))
+                    {
+                        context.Fail("Access token has been revoked.");
+                    }
+                }
             },
             OnChallenge = async context =>
             {

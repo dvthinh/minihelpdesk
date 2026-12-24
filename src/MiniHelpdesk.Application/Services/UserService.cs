@@ -13,6 +13,7 @@ namespace MiniHelpdesk.Application.Services;
 public class UserService(
     IUserRepository userRepository,
     IPasswordHasher passwordHasher,
+    ITokenSessionRepository tokenSessionRepository,
     ILogger<UserService> logger) : IUserService
 {
     public async Task<IReadOnlyList<UserDto>> GetAllAsync(
@@ -109,7 +110,32 @@ public class UserService(
             throw new NotFoundException($"User with ID {id} was not found.");
         }
 
+        if (!request.IsActive)
+        {
+            await tokenSessionRepository.RevokeAllUserRefreshTokensAsync(
+                id,
+                DateTime.UtcNow,
+                $"Account deactivated by Admin ID {currentUser.UserId}",
+                cancellationToken);
+        }
+
         logger.LogInformation("User ID {TargetUserId} active state set to {IsActive} by Admin ID {AdminId}", id, request.IsActive, currentUser.UserId);
+    }
+
+    public async Task RevokeUserSessionsAsync(int id, CurrentUserContext currentUser, CancellationToken cancellationToken = default)
+    {
+        EnsureAdmin(currentUser);
+
+        var target = await userRepository.GetByIdAsync(id, cancellationToken)
+            ?? throw new NotFoundException($"User with ID {id} was not found.");
+
+        await tokenSessionRepository.RevokeAllUserRefreshTokensAsync(
+            target.Id,
+            DateTime.UtcNow,
+            $"Sessions revoked by Admin ID {currentUser.UserId}",
+            cancellationToken);
+
+        logger.LogInformation("All refresh sessions revoked for User ID {TargetUserId} by Admin ID {AdminId}", target.Id, currentUser.UserId);
     }
 
     private static void EnsureAdmin(CurrentUserContext currentUser)

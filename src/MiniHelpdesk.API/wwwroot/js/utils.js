@@ -59,6 +59,27 @@ export function activeBadge(isActive) {
         : '<span class="badge rounded-pill text-bg-secondary">Inactive</span>';
 }
 
+export function slaBadge(slaStatus) {
+    const safe = escapeHtml(slaStatus || 'OnTrack');
+    switch (slaStatus) {
+        case 'Breached':
+            return '<span class="badge rounded-pill text-bg-danger"><i class="bi bi-alarm-fill me-1"></i>Overdue</span>';
+        case 'AtRisk':
+            return '<span class="badge rounded-pill text-bg-warning text-dark"><i class="bi bi-clock-fill me-1"></i>At Risk</span>';
+        case 'Completed':
+            return '<span class="badge rounded-pill text-bg-light border text-muted">SLA Met</span>';
+        default:
+            return `<span class="badge rounded-pill text-bg-success bg-opacity-75">${safe === 'OnTrack' ? 'On Track' : safe}</span>`;
+    }
+}
+
+export function formatFileSize(bytes) {
+    if (!bytes || bytes < 0) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 export function renderLoading(message = 'Loading...') {
     return `
         <div class="text-center py-5 text-muted">

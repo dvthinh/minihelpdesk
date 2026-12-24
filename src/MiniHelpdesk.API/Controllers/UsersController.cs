@@ -55,4 +55,12 @@ public class UsersController(IUserService userService) : ControllerBase
         await userService.SetActiveAsync(id, request, User.GetCurrentUser(), cancellationToken);
         return NoContent();
     }
+
+    [HttpPost("{id:int}/revoke-sessions")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> RevokeSessions(int id, CancellationToken cancellationToken)
+    {
+        await userService.RevokeUserSessionsAsync(id, User.GetCurrentUser(), cancellationToken);
+        return NoContent();
+    }
 }

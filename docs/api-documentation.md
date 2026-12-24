@@ -41,8 +41,14 @@ Authenticates a user, sets the `HttpOnly` cookie, and returns a JWT token.
 }
 ```
 
+### `POST /api/v1/auth/refresh`
+Rotates a valid refresh token (from body `{ "refreshToken": "..." }` or `mh_refresh_token` HttpOnly cookie) and issues a new Access + Refresh token pair (`200 OK`). Replaying an already-revoked refresh token triggers family revocation (`401 Unauthorized`).
+
 ### `POST /api/v1/auth/logout`
-Clears the `mh_access_token` authentication cookie. Returns `204 No Content`.
+Revokes the current JWT access token `jti` in `RevokedAccessTokens`, revokes the refresh token, and clears authentication cookies (`204 No Content`).
+
+### `POST /api/v1/auth/revoke-all` *(Authenticated)*
+Revokes all active refresh sessions for the signed-in user plus the current JWT `jti` (`204 No Content`).
 
 ### `GET /api/v1/auth/me`
 Returns the authenticated user's profile (`200 OK`). Never includes `passwordHash`.
@@ -134,10 +140,29 @@ Returns reverse-chronological audit trail for the ticket (`200 OK`).
 Returns chronological comments for the ticket (`200 OK`).
 
 ### `POST /api/v1/tickets/{id}/comments`
-Adds a comment to the ticket (`201 Created`).
+Adds a comment to the ticket (`201 Created`) and dispatches email notifications to the ticket requester/assignee.
 ```json
 { "content": "Diagnostics complete; applying VPN client patch." }
 ```
+
+### `GET /api/v1/tickets/{id}/attachments`
+Lists attachments uploaded to the ticket (`200 OK`).
+
+### `POST /api/v1/tickets/{id}/attachments`
+Uploads a file (`multipart/form-data`, form field `file`, max 10 MB). Enforces extension/MIME whitelist, binary magic-byte verification, and pluggable virus scanning (`BasicSignature` EICAR / `ClamAv`) before saving outside `wwwroot` (`201 Created`, `400 Bad Request` on validation or malware detection).
+
+### `GET /api/v1/tickets/{id}/attachments/{attachmentId}/download`
+Streams the attachment with original filename and content type (`200 OK`).
+
+### `DELETE /api/v1/tickets/{id}/attachments/{attachmentId}`
+Deletes an attachment (Admin or original uploader only, `204 No Content`).
+
+---
+
+## 3b. SLA Escalation Endpoint *(Admin only)*
+
+### `POST /api/v1/sla/run-escalations`
+Manually executes an overdue SLA sweep (the same logic runs automatically on schedule via `SlaEscalationBackgroundService`). Returns `{ checkedCount, escalatedCount, notificationsSent, executedAtUtc }` (`200 OK`).
 
 ---
 

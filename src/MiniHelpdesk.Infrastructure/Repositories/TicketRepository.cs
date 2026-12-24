@@ -28,6 +28,7 @@ public class TicketRepository(ISqlConnectionFactory connectionFactory) : ITicket
             request.AssignedUserId,
             request.DateFrom,
             request.DateTo,
+            request.OnlyOverdue,
             request.SortBy,
             request.SortDir,
             ScopeUserId = scopeUserId,

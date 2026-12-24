@@ -64,12 +64,19 @@ sequenceDiagram
 - **Strict Parameterization**: All dynamic values are passed as Dapper parameters—zero string concatenation in SQL.
 - **No Entity Framework Core**: Keeps runtime overhead minimal, SQL execution plans transparent, and T-SQL tuning straightforward.
 
-## 5. Authentication and Authorization
+## 5. Authentication, Refresh Rotation & Server-Side Revocation
 
-### Dual-Mode JWT Authentication
-1. **Browser Clients (`wwwroot`)**: `POST /api/v1/auth/login` sets a signed JWT inside an **`HttpOnly`**, **`SameSite=Strict`** cookie (`Secure` automatically enabled over HTTPS). Frontend `fetch()` calls send `credentials: 'same-origin'` without ever storing tokens in `localStorage`, protecting tokens from XSS exfiltration.
-2. **REST API / Swagger / Automated Tests**: The same login response returns `{ accessToken, tokenType, expiresAtUtc, user }` so API consumers can send `Authorization: Bearer <token>`.
-3. **`JwtBearerEvents.OnMessageReceived`** automatically falls back to reading the `mh_access_token` cookie when no `Authorization` header is present.
+### Dual-Mode JWT Authentication + Refresh Tokens
+1. **Browser Clients (`wwwroot`)**: `POST /api/v1/auth/login` sets a short-lived signed JWT (`mh_access_token`, 30 min default) and a rotating 7-day refresh token (`mh_refresh_token`, scoped to `/api/v1/auth`) inside **`HttpOnly`**, **`SameSite=Strict`** cookies (`Secure` automatically enabled over HTTPS). Frontend `api.js` transparently calls `POST /api/v1/auth/refresh` on a `401` and retries the request once without ever touching `localStorage`.
+2. **REST API / Swagger / Automated Tests**: The same login/refresh responses return `{ accessToken, refreshToken, ... }` so API consumers can use `Authorization: Bearer <token>` and `POST /api/v1/auth/refresh`.
+3. **Refresh Token Reuse Detection**: Only SHA-256 hashes of refresh tokens are persisted in `dbo.RefreshTokens` along with a `FamilyId`. Replaying an already-rotated refresh token immediately revokes the entire token family.
+4. **Server-Side Access Token Revocation**: `POST /api/v1/auth/logout` and `POST /api/v1/auth/revoke-all` record the JWT's `jti` in `dbo.RevokedAccessTokens`. `JwtBearerEvents.OnTokenValidated` checks `ITokenRevocationService` on every request so revoked tokens are rejected immediately (`401`) even before expiration.
+
+## 6. Enterprise Services (Attachments, SLA & Notifications)
+
+- **Ticket Attachments (`AttachmentService`, `LocalFileStorageService`, `ConfigurableVirusScanner`)**: Enforces extension/MIME whitelisting, 10 MB ceiling, binary magic-byte header verification, pluggable virus scanning (`BasicSignature` EICAR detection or `ClamAv` TCP `INSTREAM`), SHA-256 hashing, and randomized storage outside `wwwroot` (`App_Data/uploads`).
+- **SLA & Automated Escalation (`SlaPolicy`, `SlaEscalationService`, `SlaEscalationBackgroundService`)**: Assigns priority-based SLA targets (`Urgent: 4h`, `High: 8h`, `Normal: 24h`, `Low: 72h`). The hosted background worker periodically sweeps overdue open/in-progress tickets, marks them escalated transactionally with `TicketHistory`, dispatches overdue notifications, and purges expired revocation/refresh records.
+- **Email Notifications (`NotificationService`, `ConfigurableEmailSender`)**: Supports `Log`, `Smtp` (TLS/credentials), and `SendGrid` (v3 REST API) providers for ticket assignments, comments, and SLA escalations, auditing every delivery attempt in `dbo.NotificationLogs`.
 
 ### Server-Side Role-Based Access Control (RBAC)
 Permissions are enforced at **two server-side layers**:

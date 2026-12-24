@@ -1,15 +1,17 @@
-import { apiRequest } from './api.js';
+import { apiDownloadFile, apiRequest, apiUploadFile } from './api.js';
 import { getCurrentUser } from './auth.js';
 import { openTicketFormModal } from './tickets.js';
 import {
     escapeHtml,
     formatDateTime,
+    formatFileSize,
     priorityBadge,
     renderEmpty,
     renderError,
     renderLoading,
     roleBadge,
     showToast,
+    slaBadge,
     statusBadge
 } from './utils.js';
 
@@ -21,13 +23,14 @@ export async function renderTicketDetail(container, ticketId) {
         const requests = [
             apiRequest(`/tickets/${ticketId}`),
             apiRequest(`/tickets/${ticketId}/comments`),
-            apiRequest(`/tickets/${ticketId}/history`)
+            apiRequest(`/tickets/${ticketId}/history`),
+            apiRequest(`/tickets/${ticketId}/attachments`)
         ];
         if (user.role === 'Admin') {
             requests.push(apiRequest('/users?isActive=true'));
         }
 
-        const [ticket, comments, history, users] = await Promise.all(requests);
+        const [ticket, comments, history, attachments, users] = await Promise.all(requests);
         const assignableAgents = (users || []).filter((u) => u.role === 'Admin' || u.role === 'Agent');
 
         const canEdit = user.role === 'Admin' ||
@@ -59,18 +62,69 @@ export async function renderTicketDetail(container, ticketId) {
             </div>
 
             <div class="row g-3">
-                <!-- Left column: Description + Comments -->
+                <!-- Left column: Description + Attachments + Comments -->
                 <div class="col-12 col-lg-8">
                     <div class="mh-card p-4 mb-3">
                         <div class="d-flex flex-wrap gap-2 mb-3">
                             ${statusBadge(ticket.statusName)}
                             ${priorityBadge(ticket.priorityName)}
+                            ${slaBadge(ticket.slaStatus)}
                             <span class="badge rounded-pill text-bg-light border text-dark">
                                 <i class="bi bi-tag me-1"></i>${escapeHtml(ticket.categoryName)}
                             </span>
                         </div>
                         <h4 class="h6 fw-semibold text-uppercase text-muted mb-2" style="font-size:0.75rem;letter-spacing:0.05em;">Description</h4>
                         <div id="ticketDescriptionContent" class="description-box text-dark bg-light p-3 rounded-3 border"></div>
+                    </div>
+
+                    <!-- Attachments -->
+                    <div class="mh-card p-4 mb-3">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                            <h4 class="h6 fw-bold mb-0">
+                                <i class="bi bi-paperclip me-2 text-primary"></i>Attachments (${attachments.length})
+                            </h4>
+                            <span class="text-muted" style="font-size:0.75rem;">Max 10 MB &bull; MIME/signature &amp; virus-scan validated</span>
+                        </div>
+
+                        <div id="attachmentsList" class="d-flex flex-column gap-2 mb-3">
+                            ${attachments.length === 0
+                                ? '<div class="small text-muted py-2">No files attached yet.</div>'
+                                : attachments.map((a) => {
+                                    const canDelete = user.role === 'Admin' || a.uploadedByUserId === user.id;
+                                    return `
+                                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-2 px-3 rounded-3 border bg-light bg-opacity-50">
+                                            <div class="min-w-0">
+                                                <div class="fw-medium small text-truncate">
+                                                    <i class="bi bi-file-earmark-text me-1 text-primary"></i>${escapeHtml(a.originalFileName)}
+                                                </div>
+                                                <div class="text-muted" style="font-size:0.74rem;">
+                                                    ${escapeHtml(formatFileSize(a.fileSizeBytes))} &bull;
+                                                    ${escapeHtml(a.uploadedByName)} &bull;
+                                                    ${escapeHtml(formatDateTime(a.createdAt))} &bull;
+                                                    <span class="text-success"><i class="bi bi-shield-check"></i> ${escapeHtml(a.virusScanStatus)}</span>
+                                                </div>
+                                            </div>
+                                            <div class="d-flex gap-1">
+                                                <button type="button" class="btn btn-sm btn-outline-primary btn-download-att" data-id="${a.id}" data-name="${escapeHtml(a.originalFileName)}" title="Download">
+                                                    <i class="bi bi-download"></i>
+                                                </button>
+                                                ${canDelete ? `
+                                                    <button type="button" class="btn btn-sm btn-outline-danger btn-delete-att" data-id="${a.id}" title="Delete">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                ` : ''}
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                        </div>
+
+                        <form id="uploadAttachmentForm" class="d-flex flex-wrap gap-2 align-items-center">
+                            <input type="file" id="attachmentFileInput" class="form-control form-control-sm" style="max-width: 360px;" required>
+                            <button type="submit" id="btnUploadAttachment" class="btn btn-outline-primary btn-sm px-3">
+                                <i class="bi bi-upload me-1"></i>Upload File
+                            </button>
+                        </form>
                     </div>
 
                     <!-- Comments -->
@@ -110,16 +164,24 @@ export async function renderTicketDetail(container, ticketId) {
                     </div>
                 </div>
 
-                <!-- Right column: Metadata, Workflow Actions, Audit History -->
+                <!-- Right column: Metadata, SLA, Workflow Actions, Audit History -->
                 <div class="col-12 col-lg-4">
                     <div class="mh-card p-3 mb-3">
-                        <h4 class="h6 fw-bold mb-3">Ticket Details</h4>
+                        <h4 class="h6 fw-bold mb-3">Ticket &amp; SLA Details</h4>
                         <dl class="row small mb-0">
                             <dt class="col-5 text-muted fw-medium">Requester</dt>
                             <dd class="col-7">${escapeHtml(ticket.createdByName)}</dd>
 
                             <dt class="col-5 text-muted fw-medium">Assigned Agent</dt>
                             <dd class="col-7">${escapeHtml(ticket.assignedUserName || 'Unassigned')}</dd>
+
+                            <dt class="col-5 text-muted fw-medium">SLA Target</dt>
+                            <dd class="col-7">${escapeHtml(formatDateTime(ticket.slaDueAt))}</dd>
+
+                            ${ticket.slaEscalatedAt ? `
+                                <dt class="col-5 text-danger fw-medium">Escalated At</dt>
+                                <dd class="col-7 text-danger">${escapeHtml(formatDateTime(ticket.slaEscalatedAt))}</dd>
+                            ` : ''}
 
                             <dt class="col-5 text-muted fw-medium">Created</dt>
                             <dd class="col-7">${escapeHtml(formatDateTime(ticket.createdAt))}</dd>
@@ -206,10 +268,54 @@ export async function renderTicketDetail(container, ticketId) {
             </div>
         `;
 
-        // Safely set plain text description
         document.getElementById('ticketDescriptionContent').textContent = ticket.description;
 
-        // Event bindings
+        // Attachment upload/download/delete
+        document.getElementById('uploadAttachmentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fileInput = document.getElementById('attachmentFileInput');
+            const btn = document.getElementById('btnUploadAttachment');
+            if (!fileInput.files || fileInput.files.length === 0) return;
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            btn.disabled = true;
+            try {
+                await apiUploadFile(`/tickets/${ticket.id}/attachments`, formData);
+                showToast('Attachment uploaded and verified.');
+                renderTicketDetail(container, ticketId);
+            } catch (error) {
+                showToast(error.message || 'Attachment upload rejected.', 'danger');
+                btn.disabled = false;
+            }
+        });
+
+        container.querySelectorAll('.btn-download-att').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                try {
+                    await apiDownloadFile(`/tickets/${ticket.id}/attachments/${btn.dataset.id}/download`, btn.dataset.name);
+                } catch (error) {
+                    showToast(error.message || 'Download failed.', 'danger');
+                }
+            });
+        });
+
+        container.querySelectorAll('.btn-delete-att').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                try {
+                    await apiRequest(`/tickets/${ticket.id}/attachments/${btn.dataset.id}`, { method: 'DELETE' });
+                    showToast('Attachment removed.', 'info');
+                    renderTicketDetail(container, ticketId);
+                } catch (error) {
+                    showToast(error.message || 'Delete failed.', 'danger');
+                    btn.disabled = false;
+                }
+            });
+        });
+
+        // Edit & workflow handlers
         const editBtn = document.getElementById('btnEditCurrentTicket');
         if (editBtn) {
             editBtn.addEventListener('click', () => {
@@ -250,7 +356,7 @@ export async function renderTicketDetail(container, ticketId) {
                         method: 'PATCH',
                         body: { priority: newPriority }
                     });
-                    showToast(`Priority updated to ${newPriority}.`);
+                    showToast(`Priority updated to ${newPriority} (SLA recalculated).`);
                     renderTicketDetail(container, ticketId);
                 } catch (error) {
                     showToast(error.message || 'Could not update priority.', 'danger');
@@ -269,7 +375,7 @@ export async function renderTicketDetail(container, ticketId) {
                         method: 'PATCH',
                         body: { assignedUserId: val ? Number(val) : null }
                     });
-                    showToast('Ticket assignment updated.');
+                    showToast('Ticket assignment updated and agent notified.');
                     renderTicketDetail(container, ticketId);
                 } catch (error) {
                     showToast(error.message || 'Could not assign ticket.', 'danger');

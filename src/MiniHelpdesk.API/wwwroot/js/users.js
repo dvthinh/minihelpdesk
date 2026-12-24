@@ -87,6 +87,9 @@ export async function renderUsersPage(container) {
                                                     <button type="button" class="btn btn-sm btn-outline-secondary me-1 btn-edit-user" data-id="${u.id}">
                                                         <i class="bi bi-pencil"></i> Edit
                                                     </button>
+                                                    <button type="button" class="btn btn-sm btn-outline-info me-1 btn-revoke-user" data-id="${u.id}" title="Revoke active refresh sessions">
+                                                        <i class="bi bi-shield-x"></i> Revoke
+                                                    </button>
                                                     ${!isSelf ? `
                                                         <button type="button" class="btn btn-sm ${u.isActive ? 'btn-outline-warning' : 'btn-outline-success'} btn-toggle-user" data-id="${u.id}" data-active="${u.isActive}">
                                                             ${u.isActive ? 'Deactivate' : 'Activate'}
@@ -117,6 +120,20 @@ export async function renderUsersPage(container) {
             btn.addEventListener('click', () => {
                 const user = users.find((x) => String(x.id) === btn.dataset.id);
                 if (user) openUserModal(user, () => renderUsersPage(container));
+            });
+        });
+
+        container.querySelectorAll('.btn-revoke-user').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                try {
+                    await apiRequest(`/users/${btn.dataset.id}/revoke-sessions`, { method: 'POST' });
+                    showToast('User refresh sessions revoked.');
+                } catch (error) {
+                    showToast(error.message || 'Failed to revoke sessions.', 'danger');
+                } finally {
+                    btn.disabled = false;
+                }
             });
         });
 

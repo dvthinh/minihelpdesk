@@ -1,4 +1,5 @@
 using MiniHelpdesk.Domain.Enums;
+using MiniHelpdesk.Domain.Rules;
 
 namespace MiniHelpdesk.Application.DTOs.Tickets;
 
@@ -20,6 +21,10 @@ public class TicketDto
     public string PriorityName => Priority.ToString();
     public TicketStatus Status { get; set; }
     public string StatusName => Status.ToString();
+    public DateTime? SlaDueAt { get; set; }
+    public DateTime? SlaEscalatedAt { get; set; }
+    public bool IsSlaBreached => SlaPolicy.IsBreached(SlaDueAt, Status, DateTime.UtcNow);
+    public string SlaStatus => SlaPolicy.GetSlaStatus(SlaDueAt, Status, DateTime.UtcNow);
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }
@@ -35,6 +40,7 @@ public class TicketSearchRequest
     public int? AssignedUserId { get; set; }
     public DateTime? DateFrom { get; set; }
     public DateTime? DateTo { get; set; }
+    public bool? OnlyOverdue { get; set; }
     public string? SortBy { get; set; } = "createdAt";
     public string? SortDir { get; set; } = "desc";
 }

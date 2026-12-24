@@ -6,8 +6,38 @@
     "Key": "REPLACE_WITH_AT_LEAST_32_CHARACTER_RANDOM_SECRET_KEY_FOR_DEV",
     "Issuer": "MiniHelpdesk.API",
     "Audience": "MiniHelpdesk.Client",
-    "ExpirationMinutes": 120,
-    "CookieName": "mh_access_token"
+    "ExpirationMinutes": 30,
+    "RefreshTokenExpirationDays": 7,
+    "CookieName": "mh_access_token",
+    "RefreshCookieName": "mh_refresh_token"
+  },
+  "Attachments": {
+    "StoragePath": "App_Data/uploads"
+  },
+  "VirusScanner": {
+    "Provider": "BasicSignature",
+    "ClamAvHost": "127.0.0.1",
+    "ClamAvPort": 3310,
+    "FailOpen": false
+  },
+  "Notifications": {
+    "Provider": "Log",
+    "FromEmail": "noreply@minihelpdesk.local",
+    "FromName": "MiniHelpdesk",
+    "Smtp": {
+      "Host": "smtp.example.com",
+      "Port": 587,
+      "EnableSsl": true,
+      "Username": "REPLACE_SMTP_USER",
+      "Password": "REPLACE_SMTP_PASSWORD"
+    },
+    "SendGrid": {
+      "ApiKey": "REPLACE_SENDGRID_API_KEY"
+    }
+  },
+  "SlaEscalation": {
+    "Enabled": true,
+    "IntervalMinutes": 5
   },
   "Cors": {
     "AllowedOrigins": [

@@ -130,6 +130,18 @@ Instead of querying `MAX(Id)` in C# (which fails under concurrent requests), `sp
 | `sp_Report_TicketsByCategory` | No | Date-filtered category distribution |
 | `sp_Report_AgentPerformance` | No | Date-filtered per-agent workload breakdown |
 | `sp_Report_ExportTickets` | No | Filtered rows for server-side CSV generation |
+| `sp_Ticket_GetPendingSlaEscalations` | No | Queries active overdue tickets awaiting SLA escalation |
+| `sp_Ticket_MarkSlaEscalated` | Yes | Atomically sets `SlaEscalatedAt` and appends `SlaEscalated` history |
+| `sp_Attachment_Create` | Yes | Persists attachment metadata + `AttachmentAdded` history |
+| `sp_Attachment_GetByTicket` | No | Lists ticket attachments with uploader details |
+| `sp_Attachment_Delete` | Yes | Deletes attachment row + writes `AttachmentRemoved` history |
+
+### Enterprise Tables Added in `006_EnterpriseFeatures.sql`
+- `dbo.Tickets`: adds `SlaDueAt DATETIME2(3)` and `SlaEscalatedAt DATETIME2(3)` plus composite index `IX_Tickets_SlaDueAt_Status`.
+- `dbo.TicketAttachments`: stores sanitized original filename, randomized `StoredFileName`, MIME type, byte size, SHA-256 digest, and virus-scan status.
+- `dbo.RefreshTokens`: stores SHA-256 refresh token hashes, `FamilyId` for rotation/reuse detection, expiry, and revocation metadata.
+- `dbo.RevokedAccessTokens`: server-side JWT `jti` revocation list indexed by `ExpiresAt` for automatic cleanup.
+- `dbo.NotificationLogs`: audit trail of email deliveries (`TicketAssigned`, `CommentAdded`, `SlaOverdueEscalation`) across `Log`, `Smtp`, and `SendGrid` providers.
 
 ## 7. Pagination & Transaction Handling
 

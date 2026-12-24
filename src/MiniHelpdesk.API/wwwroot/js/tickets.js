@@ -8,6 +8,7 @@ import {
     renderError,
     renderLoading,
     showToast,
+    slaBadge,
     statusBadge
 } from './utils.js';
 
@@ -20,6 +21,7 @@ const state = {
     categoryId: '',
     dateFrom: '',
     dateTo: '',
+    onlyOverdue: '',
     sortBy: 'createdAt',
     sortDir: 'desc'
 };
@@ -109,6 +111,7 @@ export async function renderTicketsPage(container) {
                         <option value="updatedAt" ${state.sortBy === 'updatedAt' ? 'selected' : ''}>Updated Date</option>
                         <option value="priority" ${state.sortBy === 'priority' ? 'selected' : ''}>Priority</option>
                         <option value="status" ${state.sortBy === 'status' ? 'selected' : ''}>Status</option>
+                        <option value="slaDueAt" ${state.sortBy === 'slaDueAt' ? 'selected' : ''}>SLA Due Date</option>
                         <option value="ticketCode" ${state.sortBy === 'ticketCode' ? 'selected' : ''}>Ticket Code</option>
                     </select>
                 </div>
@@ -118,6 +121,12 @@ export async function renderTicketsPage(container) {
                         <option value="desc" ${state.sortDir === 'desc' ? 'selected' : ''}>Descending</option>
                         <option value="asc" ${state.sortDir === 'asc' ? 'selected' : ''}>Ascending</option>
                     </select>
+                </div>
+                <div class="col-auto d-flex align-items-center pt-2">
+                    <div class="form-check form-check-sm mb-0">
+                        <input class="form-check-input" type="checkbox" id="filterOnlyOverdue" ${state.onlyOverdue === 'true' ? 'checked' : ''}>
+                        <label class="form-check-label small text-danger fw-medium" for="filterOnlyOverdue">Overdue SLA Only</label>
+                    </div>
                 </div>
                 <div class="col-12 col-xl-auto d-flex gap-2 ms-xl-auto">
                     <button type="submit" class="btn btn-primary btn-sm px-3">
@@ -145,6 +154,7 @@ export async function renderTicketsPage(container) {
         state.categoryId = document.getElementById('filterCategory').value;
         state.dateFrom = document.getElementById('filterDateFrom').value;
         state.dateTo = document.getElementById('filterDateTo').value;
+        state.onlyOverdue = document.getElementById('filterOnlyOverdue').checked ? 'true' : '';
         state.sortBy = document.getElementById('filterSortBy').value;
         state.sortDir = document.getElementById('filterSortDir').value;
         state.pageNumber = 1;
@@ -160,6 +170,7 @@ export async function renderTicketsPage(container) {
             categoryId: '',
             dateFrom: '',
             dateTo: '',
+            onlyOverdue: '',
             sortBy: 'createdAt',
             sortDir: 'desc'
         });
@@ -200,6 +211,7 @@ async function fetchAndRenderTable() {
                             <th>Category</th>
                             <th>Priority</th>
                             <th>Status</th>
+                            <th>SLA</th>
                             <th>Assigned Agent</th>
                             <th>Created</th>
                             <th class="text-end">Actions</th>
@@ -221,6 +233,7 @@ async function fetchAndRenderTable() {
                                     <td class="small text-muted">${escapeHtml(t.categoryName)}</td>
                                     <td>${priorityBadge(t.priorityName)}</td>
                                     <td>${statusBadge(t.statusName)}</td>
+                                    <td>${slaBadge(t.slaStatus)}</td>
                                     <td class="small">${escapeHtml(t.assignedUserName || 'Unassigned')}</td>
                                     <td class="small text-muted">${escapeHtml(formatDateShort(t.createdAt))}</td>
                                     <td class="text-end text-nowrap">

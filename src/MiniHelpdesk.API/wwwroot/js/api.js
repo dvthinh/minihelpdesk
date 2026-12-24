@@ -1,6 +1,7 @@
 const API_BASE = '/api/v1';
 
 let unauthorizedHandler = null;
+let pendingRefreshPromise = null;
 
 export function setUnauthorizedHandler(handler) {
     unauthorizedHandler = handler;
@@ -50,11 +51,51 @@ async function parseErrorResponse(response) {
     return new ApiError(message, response.status, errors);
 }
 
+async function tryRefreshSession() {
+    if (!pendingRefreshPromise) {
+        pendingRefreshPromise = (async () => {
+            try {
+                const resp = await fetch(`${API_BASE}/auth/refresh`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    credentials: 'same-origin',
+                    body: '{}'
+                });
+                return resp.ok;
+            } catch {
+                return false;
+            } finally {
+                pendingRefreshPromise = null;
+            }
+        })();
+    }
+
+    return pendingRefreshPromise;
+}
+
+async function fetchWithRefresh(url, fetchOptions, { skipAuthRedirect = false, skipRefresh = false } = {}) {
+    let response = await fetch(url, fetchOptions);
+
+    if (response.status === 401 && !skipRefresh) {
+        const refreshed = await tryRefreshSession();
+        if (refreshed) {
+            response = await fetch(url, fetchOptions);
+        }
+    }
+
+    if (response.status === 401 && !skipAuthRedirect && typeof unauthorizedHandler === 'function') {
+        unauthorizedHandler();
+    }
+
+    return response;
+}
+
 export async function apiRequest(path, options = {}) {
     const {
         method = 'GET',
         body = null,
-        skipAuthRedirect = false
+        skipAuthRedirect = false,
+        skipRefresh = false
     } = options;
 
     const headers = {
@@ -72,11 +113,11 @@ export async function apiRequest(path, options = {}) {
         fetchOptions.body = JSON.stringify(body);
     }
 
-    const response = await fetch(`${API_BASE}${path}`, fetchOptions);
-
-    if (response.status === 401 && !skipAuthRedirect && typeof unauthorizedHandler === 'function') {
-        unauthorizedHandler();
-    }
+    const isAuthRoute = path.startsWith('/auth/login') || path.startsWith('/auth/refresh') || path.startsWith('/auth/logout');
+    const response = await fetchWithRefresh(`${API_BASE}${path}`, fetchOptions, {
+        skipAuthRedirect,
+        skipRefresh: skipRefresh || isAuthRoute
+    });
 
     if (!response.ok) {
         throw await parseErrorResponse(response);
@@ -94,15 +135,26 @@ export async function apiRequest(path, options = {}) {
     return response.text();
 }
 
+export async function apiUploadFile(path, formData) {
+    const response = await fetchWithRefresh(`${API_BASE}${path}`, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        credentials: 'same-origin',
+        body: formData
+    });
+
+    if (!response.ok) {
+        throw await parseErrorResponse(response);
+    }
+
+    return response.json();
+}
+
 export async function apiDownloadFile(path, fallbackFilename) {
-    const response = await fetch(`${API_BASE}${path}`, {
+    const response = await fetchWithRefresh(`${API_BASE}${path}`, {
         method: 'GET',
         credentials: 'same-origin'
     });
-
-    if (response.status === 401 && typeof unauthorizedHandler === 'function') {
-        unauthorizedHandler();
-    }
 
     if (!response.ok) {
         throw await parseErrorResponse(response);
@@ -110,8 +162,11 @@ export async function apiDownloadFile(path, fallbackFilename) {
 
     const blob = await response.blob();
     const disposition = response.headers.get('content-disposition') || '';
-    const match = disposition.match(/filename="?([^";]+)"?/i);
-    const filename = match ? match[1] : fallbackFilename;
+    const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+    const plainMatch = disposition.match(/filename="?([^";]+)"?/i);
+    const filename = utf8Match
+        ? decodeURIComponent(utf8Match[1])
+        : (plainMatch ? plainMatch[1] : fallbackFilename);
 
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');

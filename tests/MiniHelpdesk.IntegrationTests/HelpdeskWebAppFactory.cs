@@ -53,6 +53,11 @@ public class HelpdeskWebAppFactory : WebApplicationFactory<Program>, IAsyncLifet
                 ["Jwt:Issuer"] = "MiniHelpdesk.API",
                 ["Jwt:Audience"] = "MiniHelpdesk.Client",
                 ["Jwt:ExpirationMinutes"] = "60",
+                ["Jwt:RefreshTokenExpirationDays"] = "7",
+                ["Attachments:StoragePath"] = Path.Combine(Path.GetTempPath(), "MiniHelpdesk_IntegrationTest_Uploads"),
+                ["VirusScanner:Provider"] = "BasicSignature",
+                ["Notifications:Provider"] = "Log",
+                ["SlaEscalation:Enabled"] = "false",
                 ["Swagger:Enabled"] = "true"
             });
         });
@@ -82,7 +87,8 @@ public class HelpdeskWebAppFactory : WebApplicationFactory<Program>, IAsyncLifet
             Path.Combine(repoRoot, "database", "002_CreateTables.sql"),
             Path.Combine(repoRoot, "database", "003_CreateIndexes.sql"),
             Path.Combine(repoRoot, "database", "004_CreateStoredProcedures.sql"),
-            Path.Combine(repoRoot, "database", "005_SeedData.sql")
+            Path.Combine(repoRoot, "database", "005_SeedData.sql"),
+            Path.Combine(repoRoot, "database", "006_EnterpriseFeatures.sql")
         };
 
         await using var testConn = new SqlConnection(TestConnectionString);

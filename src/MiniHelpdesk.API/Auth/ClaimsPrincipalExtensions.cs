@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using MiniHelpdesk.Application.Common;
 using MiniHelpdesk.Domain.Exceptions;
@@ -24,5 +25,28 @@ public static class ClaimsPrincipalExtensions
                    ?? throw new UnauthorizedException("User role claim is missing.");
 
         return new CurrentUserContext(userId, email, fullName, role);
+    }
+
+    public static int? TryGetUserId(this ClaimsPrincipal principal)
+    {
+        var raw = principal.FindFirstValue(ClaimTypes.NameIdentifier)
+                  ?? principal.FindFirstValue("sub");
+        return int.TryParse(raw, out var id) ? id : null;
+    }
+
+    public static string? GetTokenJti(this ClaimsPrincipal principal)
+    {
+        return principal.FindFirstValue(JwtRegisteredClaimNames.Jti);
+    }
+
+    public static DateTime? GetTokenExpiryUtc(this ClaimsPrincipal principal)
+    {
+        var exp = principal.FindFirstValue(JwtRegisteredClaimNames.Exp);
+        if (long.TryParse(exp, out var unixSeconds))
+        {
+            return DateTimeOffset.FromUnixTimeSeconds(unixSeconds).UtcDateTime;
+        }
+
+        return null;
     }
 }
